@@ -229,7 +229,7 @@ class Mollie extends PaymentGateway
             }
         }
 
-        if ($payment->amountRefunded) {
+        if ($payment->hasRefunds()) {
             $order?->set('amount_refunded', (int) str_replace('.', '', $payment->amountRefunded->value))->save();
         }
 
