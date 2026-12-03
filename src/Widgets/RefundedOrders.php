@@ -19,14 +19,14 @@ class RefundedOrders extends Widget
         $refundedOrders = Order::query()
             ->where('site', Site::selected()->handle())
             ->where('date', '>=', Carbon::now()->subDays($days)->startOfDay())
-            ->whereNotNull('amount_refunded')
+            ->where('amount_refunded', '>', 0)
             ->count();
 
         $refundedOrdersLastPeriod = Order::query()
             ->where('site', Site::selected()->handle())
             ->where('date', '<', Carbon::now()->subDays($days)->startOfDay())
             ->where('date', '>=', Carbon::now()->subDays($days * 2)->endOfDay())
-            ->whereNotNull('amount_refunded')
+            ->where('amount_refunded', '>', 0)
             ->count();
 
         [$trend, $trendDirection] = $this->calculateTrend($refundedOrders, $refundedOrdersLastPeriod);
