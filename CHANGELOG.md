@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.20.1 (2026-12-03)
+
+### What's fixed
+- Fix Refunded Orders widget counting unrefunded orders [#378](https://github.com/duncanmcclean/statamic-cargo/pull/378) by @duncanmcclean
+- Bump actions/create-github-app-token from 3.3.0 to 3.4.0 in the github-actions group [#376](https://github.com/duncanmcclean/statamic-cargo/pull/376) by @dependabot
+
+
+
 ## v1.20.0 (2026-11-24)
 
 ### What's new
