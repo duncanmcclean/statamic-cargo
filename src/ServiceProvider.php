@@ -80,6 +80,8 @@ class ServiceProvider extends AddonServiceProvider
 
     public function register()
     {
+        $this->loadJsonTranslationsFrom(__DIR__.'/../lang');
+
         $this->registerSerializableClasses([
             \DuncanMcClean\Cargo\Cart\Cart::class,
             \DuncanMcClean\Cargo\Discounts\Discount::class,
@@ -92,8 +94,6 @@ class ServiceProvider extends AddonServiceProvider
 
     public function bootAddon()
     {
-        $this->loadJsonTranslationsFrom(__DIR__.'/../lang');
-
         $this->mergeConfigFrom(__DIR__.'/../config/cargo.php', 'statamic.cargo');
 
         $this->publishes([
