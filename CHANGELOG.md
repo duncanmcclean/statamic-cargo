@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.20.2 (2026-12-09)
+
+### What's fixed
+- Register JSON translations before application boot [#383](https://github.com/duncanmcclean/statamic-cargo/pull/383) by @florianbouvot
+- Translate order export and refund controls [#382](https://github.com/duncanmcclean/statamic-cargo/pull/382) by @florianbouvot
+
+
+
 ## v1.20.1 (2026-12-03)
 
 ### What's fixed
