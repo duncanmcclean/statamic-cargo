@@ -208,6 +208,10 @@ class Stripe extends PaymentGateway
         if ($request->type === Event::PAYMENT_INTENT_AMOUNT_CAPTURABLE_UPDATED) {
             $paymentIntent = PaymentIntent::retrieve($request->data['object']['id']);
 
+            if ($paymentIntent->status !== PaymentIntent::STATUS_REQUIRES_CAPTURE) {
+                return response('Webhook received', 200);
+            }
+
             if ($cart = Facades\Cart::query()->where('stripe_payment_intent', $paymentIntent->id)->first()) {
                 $this->waitIfCheckoutIsInProgress($cart);
             }
@@ -229,6 +233,10 @@ class Stripe extends PaymentGateway
 
         if ($request->type === Event::PAYMENT_INTENT_SUCCEEDED) {
             $paymentIntent = PaymentIntent::retrieve($request->data['object']['id']);
+
+            if ($paymentIntent->status !== PaymentIntent::STATUS_SUCCEEDED) {
+                return response('Webhook received', 200);
+            }
 
             if ($cart = Facades\Cart::query()->where('stripe_payment_intent', $paymentIntent->id)->first()) {
                 $this->waitIfCheckoutIsInProgress($cart);
@@ -253,16 +261,23 @@ class Stripe extends PaymentGateway
             $paymentIntent = PaymentIntent::retrieve($request->data['object']['id']);
             $order = Facades\Order::query()->where('stripe_payment_intent', $paymentIntent->id)->first();
 
-            if ($order && $order->status() === OrderStatus::PaymentPending) {
+            if (
+                $order
+                && $order->status() === OrderStatus::PaymentPending
+                && in_array($paymentIntent->status, [PaymentIntent::STATUS_CANCELED, PaymentIntent::STATUS_REQUIRES_PAYMENT_METHOD])
+            ) {
                 $order->status(OrderStatus::Cancelled)->save();
             }
         }
 
         if ($request->type === Event::CHARGE_REFUNDED) {
             $charge = Charge::retrieve($request->data['object']['id']);
-            $order = Facades\Order::query()->where('stripe_payment_intent', $charge->payment_intent)->first();
 
-            $order?->set('amount_refunded', $charge->amount_refunded)->save();
+            if ($charge->payment_intent) {
+                $order = Facades\Order::query()->where('stripe_payment_intent', $charge->payment_intent)->first();
+
+                $order?->set('amount_refunded', $charge->amount_refunded)->save();
+            }
         }
 
         return response('Webhook received', 200);

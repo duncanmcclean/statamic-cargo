@@ -528,6 +528,38 @@ class StripeTest extends TestCase
         $this->assertEquals('payment_received', $order->status()->value);
     }
 
+    #[Test]
+    public function it_does_not_mark_the_order_as_paid_when_the_payment_intent_has_not_succeeded()
+    {
+        $stripePaymentIntent = PaymentIntent::create([
+            'amount' => 1000,
+            'currency' => 'gbp',
+            'payment_method_types' => ['card'],
+            'capture_method' => 'manual',
+        ]);
+
+        $stripePaymentIntent->confirm(['payment_method' => 'pm_card_visa']);
+
+        $order = $this->makeOrder();
+        $order->set('stripe_payment_intent', $stripePaymentIntent->id)->save();
+
+        $this
+            ->post(
+                uri: '/!/cargo/payments/stripe/webhook',
+                data: [
+                    'type' => 'payment_intent.succeeded',
+                    'data' => [
+                        'object' => [
+                            'id' => $stripePaymentIntent->id,
+                        ],
+                    ],
+                ],
+            )
+            ->assertOk();
+
+        $this->assertEquals('payment_pending', $order->fresh()->status()->value);
+    }
+
     /**
      * @see https://github.com/duncanmcclean/statamic-cargo/issues/303
      */
@@ -556,6 +588,39 @@ class StripeTest extends TestCase
 
         $order->fresh();
         $this->assertEquals('cancelled', $order->status()->value);
+    }
+
+    #[Test]
+    #[DataProvider('unsuccessfulPaymentWebhookEventProvider')]
+    public function it_does_not_cancel_the_order_when_the_payment_intent_is_still_in_progress(string $event)
+    {
+        $stripePaymentIntent = PaymentIntent::create([
+            'amount' => 1000,
+            'currency' => 'gbp',
+            'payment_method_types' => ['card'],
+            'capture_method' => 'manual',
+        ]);
+
+        $stripePaymentIntent->confirm(['payment_method' => 'pm_card_visa']);
+
+        $order = $this->makeOrder();
+        $order->set('stripe_payment_intent', $stripePaymentIntent->id)->save();
+
+        $this
+            ->post(
+                uri: '/!/cargo/payments/stripe/webhook',
+                data: [
+                    'type' => $event,
+                    'data' => [
+                        'object' => [
+                            'id' => $stripePaymentIntent->id,
+                        ],
+                    ],
+                ],
+            )
+            ->assertOk();
+
+        $this->assertEquals('payment_pending', $order->fresh()->status()->value);
     }
 
     public static function unsuccessfulPaymentWebhookEventProvider(): array
@@ -728,6 +793,43 @@ class StripeTest extends TestCase
 
         $stripePaymentIntent = PaymentIntent::retrieve($stripePaymentIntent->id);
         $this->assertEquals('canceled', $stripePaymentIntent->status);
+    }
+
+    #[Test]
+    #[DataProvider('successfulPaymentWebhookEventProvider')]
+    public function it_does_not_create_order_from_cart_when_the_payment_intent_is_unpaid(string $event)
+    {
+        $stripePaymentIntent = PaymentIntent::create(['amount' => 1000, 'currency' => 'gbp']);
+
+        $cart = $this->makeCartWithGuestCustomer();
+        $cart->set('stripe_payment_intent', $stripePaymentIntent->id)->save();
+
+        $this
+            ->post(
+                uri: '/!/cargo/payments/stripe/webhook',
+                data: [
+                    'type' => $event,
+                    'data' => [
+                        'object' => [
+                            'id' => $stripePaymentIntent->id,
+                        ],
+                    ],
+                ]
+            )
+            ->assertOk();
+
+        $this->assertNull(Order::query()->where('cart', $cart->id())->first());
+
+        $stripePaymentIntent = PaymentIntent::retrieve($stripePaymentIntent->id);
+        $this->assertEquals('requires_payment_method', $stripePaymentIntent->status);
+    }
+
+    public static function successfulPaymentWebhookEventProvider(): array
+    {
+        return [
+            'amount capturable updated' => ['payment_intent.amount_capturable_updated'],
+            'payment succeeded' => ['payment_intent.succeeded'],
+        ];
     }
 
     #[Test]
