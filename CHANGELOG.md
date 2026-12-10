@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.20.3 (2026-12-10)
+
+### What's fixed
+- Check payment intent status in Stripe webhooks [#386](https://github.com/duncanmcclean/statamic-cargo/pull/386) by @duncanmcclean
+- Bump actions/setup-node from 7.1.0 to 7.2.0 in the github-actions group [#385](https://github.com/duncanmcclean/statamic-cargo/pull/385) by @dependabot
+
+
+
 ## v1.20.2 (2026-12-09)
 
 ### What's fixed
