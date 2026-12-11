@@ -19,7 +19,7 @@ class ApplyDiscounts
 
         $discounts = Facades\Discount::query()
             ->whereNull('discount_code')
-            ->when($cart->get('discount_code'), fn ($query) => $query->orWhere('discount_code', $cart->get('discount_code')))
+            ->when($cart->get('discount_code'), fn ($query) => $query->orWhere('discount_code', strtoupper($cart->get('discount_code'))))
             ->get()
             ->map(function (Discount $discount) use ($cart) {
                 $lineItems = $cart->lineItems()

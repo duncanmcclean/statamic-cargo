@@ -42,7 +42,10 @@ class Money extends Fieldtype
 
         // Replaces the second-last character with a decimal point
         if (! str_contains($data, '.')) {
-            $data = substr_replace($data, '.', -2, 0);
+            $sign = $data < 0 ? '-' : '';
+            $digits = str_pad(ltrim($data, '-'), 3, '0', STR_PAD_LEFT);
+
+            $data = $sign.substr_replace($digits, '.', -2, 0);
         }
 
         return $data ?? 0;

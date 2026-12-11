@@ -5,6 +5,7 @@ namespace Tests\Orders;
 use DuncanMcClean\Cargo\Actions\Refund;
 use DuncanMcClean\Cargo\Events\OrderRefunded;
 use DuncanMcClean\Cargo\Facades\Order;
+use DuncanMcClean\Cargo\Orders\OrderStatus;
 use Illuminate\Support\Facades\Event;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Testing\Concerns\PreventsSavingStacheItemsToDisk;
@@ -27,6 +28,7 @@ class RefundTest extends TestCase
     public function refund_action_is_visible()
     {
         $order = Order::make()
+            ->status(OrderStatus::PaymentReceived)
             ->grandTotal(2500)
             ->data(['amount_refunded' => 0, 'payment_gateway' => 'dummy']);
 
@@ -34,9 +36,32 @@ class RefundTest extends TestCase
     }
 
     #[Test]
+    public function refund_action_is_visible_when_order_has_been_returned()
+    {
+        $order = Order::make()
+            ->status(OrderStatus::Returned)
+            ->grandTotal(2500)
+            ->data(['amount_refunded' => 0, 'payment_gateway' => 'dummy']);
+
+        $this->assertTrue($this->action->visibleTo($order));
+    }
+
+    #[Test]
+    public function refund_action_is_not_visible_when_order_is_awaiting_payment()
+    {
+        $order = Order::make()
+            ->status(OrderStatus::PaymentPending)
+            ->grandTotal(2500)
+            ->data(['amount_refunded' => 0, 'payment_gateway' => 'dummy']);
+
+        $this->assertFalse($this->action->visibleTo($order));
+    }
+
+    #[Test]
     public function refund_action_is_not_visible_when_amount_refunded_is_equal_to_grand_total()
     {
         $order = Order::make()
+            ->status(OrderStatus::PaymentReceived)
             ->grandTotal(2500)
             ->data(['amount_refunded' => 2500, 'payment_gateway' => 'dummy']);
 
@@ -47,6 +72,7 @@ class RefundTest extends TestCase
     public function refund_action_is_not_visible_when_order_does_not_have_payment_gateway()
     {
         $order = Order::make()
+            ->status(OrderStatus::PaymentReceived)
             ->grandTotal(2500)
             ->data(['amount_refunded' => 0, 'payment_gateway' => null]);
 

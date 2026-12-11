@@ -6,7 +6,6 @@ use DuncanMcClean\Cargo\Contracts\Orders\Order as OrderContract;
 use DuncanMcClean\Cargo\Facades\Cart;
 use DuncanMcClean\Cargo\Facades\Order;
 use DuncanMcClean\Cargo\Orders\OrderStatus;
-use DuncanMcClean\Cargo\Payments\Gateways\Dummy;
 use DuncanMcClean\Cargo\Payments\Gateways\PayOnDelivery;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -52,9 +51,10 @@ class PayOnDeliveryTest extends TestCase
     {
         $order = $this->makeOrder();
 
-        (new Dummy)->refund($order, 500);
+        (new PayOnDelivery)->refund($order, 500);
+        (new PayOnDelivery)->refund($order, 300);
 
-        $this->assertEquals(500, $order->fresh()->get('amount_refunded'));
+        $this->assertEquals(800, $order->fresh()->get('amount_refunded'));
     }
 
     private function makeOrder(): OrderContract

@@ -158,6 +158,20 @@ class OrderRepositoryTest extends TestCase
     }
 
     #[Test]
+    public function can_save_and_find_an_order_with_a_line_item_discount_total()
+    {
+        $order = Order::make()
+            ->customer(['name' => 'CJ Cregg', 'email' => 'cj.cregg@whitehouse.gov'])
+            ->lineItems([
+                ['id' => '123', 'product' => 'abc', 'quantity' => 1, 'sub_total' => 2500, 'discount_total' => 500, 'total' => 2000],
+            ]);
+
+        $this->repo->save($order);
+
+        $this->assertEquals(500, $this->repo->find($order->id())->lineItems()->first()->discountTotal());
+    }
+
+    #[Test]
     public function date_does_not_shift_when_app_timezone_is_not_utc()
     {
         config()->set('app.timezone', 'Europe/Berlin');

@@ -122,6 +122,20 @@ class CartRepositoryTest extends TestCase
     }
 
     #[Test]
+    public function can_save_and_find_a_cart_with_a_line_item_discount_total()
+    {
+        $cart = Cart::make()
+            ->customer(['name' => 'CJ Cregg', 'email' => 'cj.cregg@whitehouse.gov'])
+            ->lineItems([
+                ['id' => '123', 'product' => 'abc', 'quantity' => 1, 'sub_total' => 2500, 'discount_total' => 500, 'total' => 2000],
+            ]);
+
+        $this->repo->save($cart);
+
+        $this->assertEquals(500, $this->repo->find($cart->id())->lineItems()->first()->discountTotal());
+    }
+
+    #[Test]
     public function can_delete_a_cart()
     {
         $model = CartModel::create([

@@ -120,8 +120,12 @@ class OrderController extends CpController
 
         $shouldRefund = $request->boolean('refund')
             && $request->status === OrderStatus::Cancelled->value
-            && $order->status() !== OrderStatus::Cancelled
+            && ! in_array($order->status(), [OrderStatus::PaymentPending, OrderStatus::Cancelled])
             && $order->paymentGateway();
+
+        if ($shouldRefund) {
+            $this->authorize('refund', $order);
+        }
 
         $blueprint = Order::blueprint();
 
@@ -154,8 +158,6 @@ class OrderController extends CpController
         $amountRemaining = $order->grandTotal() - $order->get('amount_refunded', 0);
 
         if ($shouldRefund && $amountRemaining > 0) {
-            $this->authorize('refund', $order);
-
             $order->paymentGateway()->refund($order, $amountRemaining);
 
             OrderRefunded::dispatch($order->fresh(), $amountRemaining);

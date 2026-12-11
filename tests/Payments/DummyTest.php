@@ -32,8 +32,9 @@ class DummyTest extends TestCase
         $order = $this->makeOrder();
 
         (new Dummy)->refund($order, 500);
+        (new Dummy)->refund($order, 300);
 
-        $this->assertEquals(500, $order->fresh()->get('amount_refunded'));
+        $this->assertEquals(800, $order->fresh()->get('amount_refunded'));
     }
 
     private function makeOrder(): OrderContract
