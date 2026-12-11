@@ -145,6 +145,36 @@ class CartTagTest extends TestCase
     }
 
     #[Test]
+    #[DataProvider('lineItemFormTagsProvider')]
+    public function it_outputs_nothing_when_the_cart_does_not_contain_the_product(string $tag)
+    {
+        $this->makeCartWithLineItems('123');
+        $this->makeProduct('456');
+
+        $output = $this->tag('{{ '.$tag.' product="456" }}<button>Submit</button>{{ /'.$tag.' }}');
+
+        $this->assertEquals('', (string) $output);
+    }
+
+    #[Test]
+    #[DataProvider('lineItemFormTagsProvider')]
+    public function it_outputs_nothing_when_there_is_no_cart(string $tag)
+    {
+        $output = $this->tag('{{ '.$tag.' product="123" }}<button>Submit</button>{{ /'.$tag.' }}');
+
+        $this->assertEquals('', (string) $output);
+        $this->assertFalse(Cart::hasCurrentCart());
+    }
+
+    public static function lineItemFormTagsProvider(): array
+    {
+        return [
+            'update line item' => ['cart:update_line_item'],
+            'remove' => ['cart:remove'],
+        ];
+    }
+
+    #[Test]
     public function it_outputs_update_form()
     {
         $output = $this->tag('{{ cart:update class="cart-form" }}<button>Update</button>{{ /cart:update }}');

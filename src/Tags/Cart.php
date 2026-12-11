@@ -100,6 +100,10 @@ class Cart extends Tags
             throw new \Exception('You must provide a `line_item` or `product` parameter to the cart:update_line_item tag.');
         }
 
+        if (! CartFacade::hasCurrentCart()) {
+            return null;
+        }
+
         $lineItem = CartFacade::current()->lineItems()
             ->when($this->params->get('line_item'), function ($collection, $lineItem) {
                 return $collection->where('id', $lineItem);
@@ -111,6 +115,10 @@ class Cart extends Tags
                 return $collection->where('variant', $variant);
             })
             ->first();
+
+        if (! $lineItem) {
+            return null;
+        }
 
         return $this->createForm(
             form: 'cart:update_line_item',
@@ -126,6 +134,10 @@ class Cart extends Tags
             throw new \Exception('You must provide a `line_item` or `product` parameter to the cart:remove tag.');
         }
 
+        if (! CartFacade::hasCurrentCart()) {
+            return null;
+        }
+
         $lineItem = CartFacade::current()->lineItems()
             ->when($this->params->get('line_item'), function ($collection, $lineItem) {
                 return $collection->where('id', $lineItem);
@@ -137,6 +149,10 @@ class Cart extends Tags
                 return $collection->where('variant', $variant);
             })
             ->first();
+
+        if (! $lineItem) {
+            return null;
+        }
 
         return $this->createForm(
             form: 'cart:remove',
