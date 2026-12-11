@@ -52,6 +52,7 @@ class AddLineItemRequest extends CustomizableFormRequest
                 },
             ],
             'quantity' => ['nullable', 'integer', 'gt:0'],
+            'customer' => ['nullable', 'array'],
             'customer.email' => ['nullable', 'email:filter', new EmailWithoutPathCharacters, new UniqueCustomerEmail],
             'email' => ['nullable', 'email:filter', new EmailWithoutPathCharacters, new UniqueCustomerEmail],
         ];
