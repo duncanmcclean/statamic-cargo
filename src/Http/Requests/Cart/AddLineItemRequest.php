@@ -41,7 +41,7 @@ class AddLineItemRequest extends CustomizableFormRequest
                 function ($attribute, $value, $fail) {
                     $product = Product::find($this->product);
 
-                    if ($product->isVariantProduct()) {
+                    if ($product?->isVariantProduct()) {
                         $variant = $product->variant($value);
 
                         if (! $variant) {
