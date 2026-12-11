@@ -38,7 +38,7 @@ class Dummy extends PaymentGateway
 
     public function refund(Order $order, int $amount): void
     {
-        $order->set('amount_refunded', $amount)->save();
+        $order->set('amount_refunded', $order->get('amount_refunded', 0) + $amount)->save();
     }
 
     public function logo(): ?string

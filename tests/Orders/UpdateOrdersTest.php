@@ -79,6 +79,7 @@ class UpdateOrdersTest extends TestCase
         $order = $order->fresh();
 
         $this->assertEquals(OrderStatus::Cancelled, $order->status());
+        $this->assertEquals(2500, $order->get('amount_refunded'));
 
         Event::assertDispatched(OrderRefunded::class, fn ($event) => $event->amount === 1500);
     }
