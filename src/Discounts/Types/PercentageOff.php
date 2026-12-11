@@ -13,7 +13,7 @@ class PercentageOff extends DiscountType
     {
         $percentage = (int) $this->discount->get('percentage_off');
 
-        return (int) ($percentage * $lineItem->total()) / 100;
+        return (int) round($percentage * $lineItem->total() / 100);
     }
 
     public function fieldItems(): array

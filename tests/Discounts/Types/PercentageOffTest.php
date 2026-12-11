@@ -35,7 +35,7 @@ class PercentageOffTest extends TestCase
 
         $amount = (new PercentageOff)->setDiscount($discount)->calculate($cart, $lineItem);
 
-        $this->assertEquals(259, $amount);
+        $this->assertEquals(260, $amount);
     }
 
     #[Test]
