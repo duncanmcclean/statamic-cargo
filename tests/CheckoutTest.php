@@ -81,6 +81,18 @@ class CheckoutTest extends TestCase
     }
 
     #[Test]
+    public function cant_checkout_a_paid_cart_without_a_payment_gateway()
+    {
+        $cart = $this->makeCart();
+
+        $this
+            ->get('/!/cargo/cart/checkout')
+            ->assertNotFound();
+
+        $this->assertNull(Facades\Order::query()->where('cart', $cart->id())->first());
+    }
+
+    #[Test]
     public function cant_checkout_without_a_cart()
     {
         $order = tap(Facades\Order::make()->orderNumber(1000))->save();
