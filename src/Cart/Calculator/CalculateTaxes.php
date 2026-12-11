@@ -17,6 +17,8 @@ class CalculateTaxes
         $taxableAddress = $cart->taxableAddress() ?? $this->defaultAddress($cart);
 
         if (! $taxableAddress) {
+            $cart->lineItems()->each(fn (LineItem $lineItem) => $this->applyToLineItem($lineItem, collect()));
+
             return $next($cart);
         }
 
@@ -37,19 +39,17 @@ class CalculateTaxes
 
     private function applyToLineItem(LineItem $lineItem, Collection $taxBreakdown): void
     {
+        $lineItem->total($lineItem->total() - $lineItem->discountTotal());
+
         if ($taxBreakdown->isEmpty()) {
             return;
         }
 
-        $lineItemTotal = $lineItem->total() - $lineItem->discountTotal();
-
         $lineItem->set('tax_breakdown', $taxBreakdown->toArray());
         $lineItem->taxTotal((int) $taxBreakdown->sum('amount'));
 
-        if (config('statamic.cargo.taxes.price_includes_tax')) {
-            $lineItem->total($lineItemTotal);
-        } else {
-            $lineItem->total($lineItemTotal + $lineItem->taxTotal());
+        if (! config('statamic.cargo.taxes.price_includes_tax')) {
+            $lineItem->total($lineItem->total() + $lineItem->taxTotal());
         }
     }
 
