@@ -6,6 +6,7 @@ use DuncanMcClean\Cargo\Facades\Discount;
 use DuncanMcClean\Cargo\Facades\Order;
 use DuncanMcClean\Cargo\Orders\Eloquent\OrderModel;
 use Illuminate\Database\Schema\Blueprint as SchemaBlueprint;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
@@ -305,6 +306,26 @@ class MigrateOrdersTest extends MigratorTestCase
         $this->assertEquals(2000, $order->lineItems()->find('one')->total());
         $this->assertEquals('tr_123', $order->get('mollie_payment_id'));
         $this->assertEquals(['name' => 'CJ Cregg'], $order->get('shipping_address'));
+    }
+
+    #[Test]
+    public function importing_orders_into_the_database_does_not_shift_dates()
+    {
+        config()->set('app.timezone', 'Europe/Berlin');
+        date_default_timezone_set('Europe/Berlin');
+
+        $date = Carbon::parse('2025-08-18 10:00:00', 'UTC');
+
+        Order::make()
+            ->id('abc')
+            ->orderNumber(1001)
+            ->date($date)
+            ->customer(['name' => 'CJ Cregg', 'email' => 'cj.cregg@whitehouse.gov'])
+            ->save();
+
+        $this->artisan('statamic:cargo:database-orders', ['--import' => true])->assertSuccessful();
+
+        $this->assertTrue(OrderModel::find('abc')->date->equalTo($date));
     }
 
     private function useEntryOrders(): void
