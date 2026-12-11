@@ -444,6 +444,61 @@ class CalculateTaxesTest extends TestCase
     }
 
     #[Test]
+    public function applies_discount_to_line_item_total_when_tax_rate_is_zero()
+    {
+        $product = Entry::make()->collection('products')->data(['price' => 1150, 'tax_class' => 'standard']);
+        $product->save();
+
+        $cart = Cart::make()
+            ->lineItems([
+                ['id' => 'one', 'product' => $product->id(), 'quantity' => 1, 'total' => 1150, 'discount_total' => 230],
+            ])
+            ->data([
+                'shipping_address' => [
+                    'line_1' => '123 Fake St',
+                    'city' => 'Fakeville',
+                    'postcode' => 'FA 1234',
+                    'country' => 'GBR',
+                    'state' => 'GLG',
+                ],
+            ]);
+
+        TaxZone::make()->handle('uk')->data([
+            'title' => 'United Kingdom',
+            'type' => 'countries',
+            'countries' => ['GBR'],
+            'rates' => ['standard' => 0],
+        ])->save();
+
+        $cart = app(CalculateTaxes::class)->handle($cart, fn ($cart) => $cart);
+
+        $lineItem = $cart->lineItems()->find('one');
+
+        $this->assertNull($lineItem->get('tax_breakdown'));
+        $this->assertEquals(0, $lineItem->taxTotal());
+        $this->assertEquals(920, $lineItem->total());
+    }
+
+    #[Test]
+    public function applies_discount_to_line_item_total_when_cart_has_no_address()
+    {
+        $product = Entry::make()->collection('products')->data(['price' => 1150, 'tax_class' => 'standard']);
+        $product->save();
+
+        $cart = Cart::make()->lineItems([
+            ['id' => 'one', 'product' => $product->id(), 'quantity' => 1, 'total' => 1150, 'discount_total' => 230],
+        ]);
+
+        $cart = app(CalculateTaxes::class)->handle($cart, fn ($cart) => $cart);
+
+        $lineItem = $cart->lineItems()->find('one');
+
+        $this->assertNull($lineItem->get('tax_breakdown'));
+        $this->assertEquals(0, $lineItem->taxTotal());
+        $this->assertEquals(920, $lineItem->total());
+    }
+
+    #[Test]
     public function calculates_line_item_tax_with_multiple_quantities()
     {
         $product = Entry::make()->collection('products')->data(['price' => 10000, 'tax_class' => 'standard']);
