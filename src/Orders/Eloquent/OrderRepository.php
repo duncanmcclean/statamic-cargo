@@ -37,7 +37,7 @@ class OrderRepository extends Stache\Repositories\OrderRepository implements Rep
                     'sub_total' => $lineItem->subTotal ?? 0,
                     'tax_total' => $lineItem->taxTotal ?? 0,
                     'total' => $lineItem->total ?? 0,
-                    'data' => $lineItem->data()->filter()->all(),
+                    'data' => $lineItem->data()->merge(['discount_total' => $lineItem->discountTotal])->filter()->all(),
                 ]
             );
         });
