@@ -2,6 +2,7 @@
 
 namespace Tests\Widgets;
 
+use Carbon\Carbon;
 use DuncanMcClean\Cargo\Facades\Order;
 use DuncanMcClean\Cargo\Widgets\RefundedOrders;
 use PHPUnit\Framework\Attributes\Test;
@@ -36,5 +37,19 @@ class RefundedOrdersTest extends TestCase
         $component = (new RefundedOrders)->component()->toArray();
 
         $this->assertEquals(1, $component['props']['value']);
+    }
+
+    #[Test]
+    public function it_compares_against_a_previous_period_of_equal_length()
+    {
+        $this->travelTo(Carbon::parse('2026-12-11 12:00:00'));
+
+        foreach (range(0, 89) as $daysAgo) {
+            Order::make()->date(Carbon::now()->subDays($daysAgo))->set('amount_refunded', 500)->save();
+        }
+
+        $component = (new RefundedOrders)->component()->toArray();
+
+        $this->assertEquals(0, $component['props']['trend']);
     }
 }

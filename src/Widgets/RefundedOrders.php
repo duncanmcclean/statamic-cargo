@@ -25,7 +25,7 @@ class RefundedOrders extends Widget
         $refundedOrdersLastPeriod = Order::query()
             ->where('site', Site::selected()->handle())
             ->where('date', '<', Carbon::now()->subDays($days)->startOfDay())
-            ->where('date', '>=', Carbon::now()->subDays($days * 2)->endOfDay())
+            ->where('date', '>=', Carbon::now()->subDays($days * 2 + 1)->startOfDay())
             ->where('amount_refunded', '>', 0)
             ->count();
 
