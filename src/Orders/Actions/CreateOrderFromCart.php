@@ -15,6 +15,7 @@ use DuncanMcClean\Cargo\Products\Actions\ValidateStock;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use Throwable;
 
 class CreateOrderFromCart
 {
@@ -37,6 +38,10 @@ class CreateOrderFromCart
                 $cart->order()?->delete();
 
                 $paymentGateway?->cancel($cart);
+
+                throw $e;
+            } catch (Throwable $e) {
+                $cart->order()?->delete();
 
                 throw $e;
             }

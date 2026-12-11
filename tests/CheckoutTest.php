@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Test;
+use RuntimeException;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Testing\Concerns\PreventsSavingStacheItemsToDisk;
@@ -515,6 +516,27 @@ class CheckoutTest extends TestCase
     }
 
     #[Test]
+    public function action_deletes_order_without_cancelling_payment_when_payment_gateway_throws_during_processing()
+    {
+        $cart = $this->makeCart();
+
+        try {
+            app(CreateOrderFromCart::class)->handle($cart, new ThrowingPaymentGateway);
+
+            $this->fail('Expected a RuntimeException.');
+        } catch (RuntimeException $e) {
+            $this->assertEquals('Could not connect to the payment provider.', $e->getMessage());
+        }
+
+        $this->assertNull(Facades\Order::query()->where('cart', $cart->id())->first());
+        $this->assertFalse(ThrowingPaymentGateway::$cancelled);
+
+        $order = app(CreateOrderFromCart::class)->handle($cart, new FakePaymentGateway);
+
+        $this->assertEquals(OrderStatus::PaymentReceived, $order->status());
+    }
+
+    #[Test]
     public function order_status_is_not_overwritten_when_webhook_fires_during_process()
     {
         $cart = $this->makeCart();
@@ -694,6 +716,43 @@ class PreventingPaymentGateway extends PaymentGateway
     public function cancel(\DuncanMcClean\Cargo\Contracts\Cart\Cart $cart): void
     {
         static::$cancelledDuringCheckout = ! Cache::lock("cart:{$cart->id()}:checkout")->get();
+    }
+
+    public function webhook(Request $request): Response
+    {
+        return response();
+    }
+
+    public function refund(Order $order, int $amount): void
+    {
+        //
+    }
+}
+
+class ThrowingPaymentGateway extends PaymentGateway
+{
+    public static $handle = 'throwing';
+
+    public static bool $cancelled = false;
+
+    public function setup(\DuncanMcClean\Cargo\Contracts\Cart\Cart $cart): array
+    {
+        return [];
+    }
+
+    public function process(Order $order): void
+    {
+        throw new RuntimeException('Could not connect to the payment provider.');
+    }
+
+    public function capture(Order $order): void
+    {
+        //
+    }
+
+    public function cancel(\DuncanMcClean\Cargo\Contracts\Cart\Cart $cart): void
+    {
+        static::$cancelled = true;
     }
 
     public function webhook(Request $request): Response
