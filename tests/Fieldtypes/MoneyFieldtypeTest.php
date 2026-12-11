@@ -22,9 +22,21 @@ class MoneyFieldtypeTest extends TestCase
     }
 
     #[Test]
-    public function can_pre_process_data()
+    #[DataProvider('preProcessDataProvider')]
+    public function can_pre_process_data($input, $expected)
     {
-        $this->assertEquals('25.50', (new Money)->preProcess(2550));
+        $this->assertSame($expected, (new Money)->preProcess($input));
+    }
+
+    public static function preProcessDataProvider(): array
+    {
+        return [
+            'pounds and pence' => [2550, '25.50'],
+            'pence under ten' => [5, '0.05'],
+            'pence over ten' => [50, '0.50'],
+            'negative pounds and pence' => [-2550, '-25.50'],
+            'negative pence under ten' => [-5, '-0.05'],
+        ];
     }
 
     #[Test]
