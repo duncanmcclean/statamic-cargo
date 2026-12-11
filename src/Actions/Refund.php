@@ -5,6 +5,7 @@ namespace DuncanMcClean\Cargo\Actions;
 use DuncanMcClean\Cargo\Cargo;
 use DuncanMcClean\Cargo\Contracts;
 use DuncanMcClean\Cargo\Events\OrderRefunded;
+use DuncanMcClean\Cargo\Orders\OrderStatus;
 use Statamic\Actions\Action;
 
 class Refund extends Action
@@ -25,6 +26,7 @@ class Refund extends Action
     {
         return $item instanceof Contracts\Orders\Order
             && $item->paymentGateway()
+            && $item->status() !== OrderStatus::PaymentPending
             && $item->get('amount_refunded') < $item->grandTotal();
     }
 

@@ -111,6 +111,63 @@ class UpdateOrdersTest extends TestCase
     }
 
     #[Test]
+    public function doesnt_refund_unpaid_order_when_cancelling_it()
+    {
+        Event::fake([OrderRefunded::class]);
+
+        $order = Order::make()
+            ->status(OrderStatus::PaymentPending)
+            ->grandTotal(2500)
+            ->data(['payment_gateway' => 'dummy']);
+
+        $order->save();
+
+        $this
+            ->actingAs(User::make()->makeSuper()->save())
+            ->patch(cp_route('cargo.orders.update', $order->id()), [
+                'status' => 'cancelled',
+                'payment_gateway' => 'dummy',
+                'refund' => true,
+            ])
+            ->assertOk();
+
+        $order = $order->fresh();
+
+        $this->assertEquals(OrderStatus::Cancelled, $order->status());
+        $this->assertNull($order->get('amount_refunded'));
+
+        Event::assertNotDispatched(OrderRefunded::class);
+    }
+
+    #[Test]
+    public function cant_cancel_order_with_refund_without_refund_permission()
+    {
+        Event::fake([OrderRefunded::class]);
+
+        $order = Order::make()
+            ->status(OrderStatus::PaymentReceived)
+            ->grandTotal(2500)
+            ->data(['payment_gateway' => 'dummy']);
+
+        $order->save();
+
+        Role::make('test')->addPermission(['access cp', 'view orders', 'edit orders'])->save();
+
+        $this
+            ->actingAs(User::make()->assignRole('test')->save())
+            ->patch(cp_route('cargo.orders.update', $order->id()), [
+                'status' => 'cancelled',
+                'payment_gateway' => 'dummy',
+                'refund' => true,
+            ])
+            ->assertRedirect('/cp');
+
+        $this->assertEquals(OrderStatus::PaymentReceived, $order->fresh()->status());
+
+        Event::assertNotDispatched(OrderRefunded::class);
+    }
+
+    #[Test]
     public function cant_update_order_without_permissions()
     {
         $order = tap(Order::make())->save();
