@@ -31,11 +31,17 @@ class RefundedOrders extends Widget
 
         [$trend, $trendDirection] = $this->calculateTrend($refundedOrders, $refundedOrdersLastPeriod);
 
+        $trendDirection = match ($trendDirection) {
+            'up' => 'down',
+            'down' => 'up',
+            default => null,
+        };
+
         return VueComponent::render('statistic-widget', [
             'title' => __('Refunded Orders past :days days', ['days' => $days]),
             'value' => $refundedOrders,
             'trend' => $trend,
-            'trendDirection' => $trendDirection === 'down' ? 'up' : 'down',
+            'trendDirection' => $trendDirection,
         ]);
     }
 }
