@@ -33,8 +33,8 @@ class DiscountController extends CpController
             $sortDirection = request('order', 'asc');
 
             if (! $sortField && ! request('search')) {
-                $sortField = 'name';
-                $sortDirection = 'desc';
+                $sortField = 'title';
+                $sortDirection = 'asc';
             }
 
             if ($sortField) {
@@ -84,9 +84,11 @@ class DiscountController extends CpController
         $query = Discount::query();
 
         if ($search = request('search')) {
-            $query
-                ->where('name', 'LIKE', '%'.$search.'%')
-                ->orWhere('discount_code', 'LIKE', '%'.$search.'%');
+            $query->where(function ($query) use ($search) {
+                $query
+                    ->where('title', 'LIKE', '%'.$search.'%')
+                    ->orWhere('discount_code', 'LIKE', '%'.$search.'%');
+            });
         }
 
         return $query;
