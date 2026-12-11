@@ -92,6 +92,30 @@ class MigrateOrdersTest extends MigratorTestCase
     }
 
     #[Test]
+    public function migrates_line_item_unit_prices()
+    {
+        $this->useEntryOrders();
+
+        $this->makeOrderEntry('abc', [
+            'items' => [
+                ['id' => 'one', 'product' => 't-shirt', 'quantity' => 2, 'total' => 2000],
+                ['id' => 'two', 'product' => 'hoodie', 'quantity' => 3, 'total' => 4500],
+                ['id' => 'three', 'product' => 'hoodie', 'quantity' => 0, 'total' => 0],
+            ],
+        ]);
+
+        $this->artisan('statamic:cargo:migrate:orders')->assertSuccessful();
+
+        $lineItems = Order::find('abc')->lineItems();
+
+        $this->assertEquals(1000, $lineItems->find('one')->unitPrice());
+        $this->assertEquals(2000, $lineItems->find('one')->total());
+        $this->assertEquals(1500, $lineItems->find('two')->unitPrice());
+        $this->assertEquals(4500, $lineItems->find('two')->total());
+        $this->assertEquals(0, $lineItems->find('three')->unitPrice());
+    }
+
+    #[Test]
     public function migrates_line_item_tax_and_metadata()
     {
         $this->useEntryOrders();
@@ -303,7 +327,7 @@ class MigrateOrdersTest extends MigratorTestCase
         $this->assertEquals('payment_received', $order->status()->value);
         $this->assertEquals('2023-11-14 22:13:20', $order->date()->format('Y-m-d H:i:s'));
         $this->assertEquals('cj', $order->customer()->id());
-        $this->assertEquals(2000, $order->lineItems()->find('one')->total());
+        $this->assertEquals(1000, $order->lineItems()->find('one')->unitPrice());
         $this->assertEquals('tr_123', $order->get('mollie_payment_id'));
         $this->assertEquals(['name' => 'CJ Cregg'], $order->get('shipping_address'));
     }

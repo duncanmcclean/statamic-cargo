@@ -9,14 +9,17 @@ trait MapsLineItems
     private function mapLineItems(Collection $data): array
     {
         return collect($data->get('items'))->map(function ($lineItem) {
+            $total = $lineItem['total'] ?? 0;
+            $quantity = $lineItem['quantity'] ?? 1;
+
             return array_filter([
                 'id' => $lineItem['id'],
                 'product' => $lineItem['product'],
                 'variant' => $lineItem['variant']['variant'] ?? $lineItem['variant'] ?? null,
-                'quantity' => $lineItem['quantity'] ?? 1,
-                'unit_price' => $lineItem['total'] ?? 0,
-                'sub_total' => $lineItem['total'] ?? 0,
-                'total' => $lineItem['total'] ?? 0,
+                'quantity' => $quantity,
+                'unit_price' => $quantity ? (int) round($total / $quantity) : $total,
+                'sub_total' => $total,
+                'total' => $total,
                 'tax_breakdown' => isset($lineItem['tax']) ? [
                     [
                         'rate' => $lineItem['tax']['rate'],
