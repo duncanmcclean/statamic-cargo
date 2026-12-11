@@ -116,7 +116,7 @@ class MigrateTaxes extends Command
 
                     $taxZone->set('rates', [
                         ...$taxZone->get('rates', []),
-                        $data['category'] => (int) $data['rate'],
+                        $data['category'] => (float) $data['rate'],
                     ])->save();
                 });
 
