@@ -251,8 +251,11 @@ class MigrateOrdersTest extends MigratorTestCase
         $timelineEvents = Order::find('abc')->get('timeline_events');
 
         $this->assertEquals(['datetime' => '2023-11-14 22:13:20', 'type' => 'order_created'], $timelineEvents[0]);
-        $this->assertEquals('2023-11-14 22:15:00', $timelineEvents[1]['datetime']);
-        $this->assertEquals('payment_received', $timelineEvents[1]['metadata']['New Status']);
+        $this->assertEquals([
+            'datetime' => '2023-11-14 22:15:00',
+            'type' => 'order_status_changed',
+            'metadata' => ['Original Status' => 'payment_pending', 'New Status' => 'payment_received'],
+        ], $timelineEvents[1]);
         $this->assertEquals([
             'datetime' => '2023-11-14 22:16:40',
             'type' => 'order_status_changed',

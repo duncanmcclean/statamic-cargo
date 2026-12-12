@@ -19,6 +19,8 @@ trait MapsTimelineEvents
                 $mappedStatus = $this->mapStatusLogStatus($status);
 
                 if ($status === 'placed') {
+                    $previousStatus = $mappedStatus;
+
                     return [
                         'datetime' => $datetime,
                         'type' => 'order_created',
