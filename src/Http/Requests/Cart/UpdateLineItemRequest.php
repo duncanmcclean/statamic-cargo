@@ -24,7 +24,16 @@ class UpdateLineItemRequest extends CustomizableFormRequest
     public function rules(): array
     {
         return [
-            'variant' => ['nullable'],
+            'variant' => [
+                'nullable',
+                function ($attribute, $value, $fail) {
+                    $product = Cart::current()->lineItems()->find($this->route('lineItem'))?->product();
+
+                    if ($product?->isVariantProduct() && ! $product->variant($value)) {
+                        $fail(__('cargo::validation.variant_not_found'));
+                    }
+                },
+            ],
             'quantity' => ['nullable', 'integer', 'gt:0'],
         ];
     }
