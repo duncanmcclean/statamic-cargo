@@ -996,6 +996,30 @@ class CartLineItemsControllerTest extends TestCase
     }
 
     #[Test]
+    public function a_validation_error_is_thrown_when_updating_a_line_item_with_an_invalid_variant()
+    {
+        $cart = $this->makeCart();
+        $product = $this->makeVariantProduct();
+
+        $cart->lineItems()->create([
+            'id' => 'line-item-1',
+            'product' => $product->id(),
+            'variant' => 'Red',
+            'quantity' => 1,
+        ]);
+
+        $cart->save();
+
+        $this
+            ->patch('/!/cargo/cart/line-items/line-item-1', [
+                'variant' => 'invalid-variant',
+            ])
+            ->assertSessionHasErrors(['variant' => 'The variant is invalid.']);
+
+        $this->assertEquals('Red', $cart->fresh()->lineItems()->first()->variant()->key());
+    }
+
+    #[Test]
     public function it_updates_a_line_item_and_merges_data()
     {
         $cart = $this->makeCartWithLineItems();
