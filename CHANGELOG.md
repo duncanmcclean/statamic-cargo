@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.20.4 (2026-12-12)
+
+### What's fixed
+- Write the checkout hot file inside the build directory [#388](https://github.com/duncanmcclean/statamic-cargo/pull/388) by @duncanmcclean
+- Apply discounts to line item totals when no tax applies [#389](https://github.com/duncanmcclean/statamic-cargo/pull/389) by @duncanmcclean
+- Fix refund, checkout, discount and money field bugs [#390](https://github.com/duncanmcclean/statamic-cargo/pull/390) by @duncanmcclean
+- Use the order's guest customer when converting to a user [#392](https://github.com/duncanmcclean/statamic-cargo/pull/392) by @duncanmcclean
+- Validate variant when updating a line item [#394](https://github.com/duncanmcclean/statamic-cargo/pull/394) by @duncanmcclean
+- Fix tag, checkout and widget bugs [#391](https://github.com/duncanmcclean/statamic-cargo/pull/391) by @duncanmcclean
+- Fix Control Panel search, order import and Simple Commerce migration bugs [#396](https://github.com/duncanmcclean/statamic-cargo/pull/396) by @duncanmcclean
+- Prevent concurrent checkouts from exceeding a discount's maximum uses [#399](https://github.com/duncanmcclean/statamic-cargo/pull/399) by @duncanmcclean
+
+
+
 ## v1.20.3 (2026-12-10)
 
 ### What's fixed
