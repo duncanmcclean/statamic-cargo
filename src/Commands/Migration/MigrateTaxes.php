@@ -14,7 +14,7 @@ use Stillat\Proteus\Support\Facades\ConfigWriter;
 
 class MigrateTaxes extends Command
 {
-    use RunsInPlease;
+    use Concerns\MapsCountries, RunsInPlease;
 
     protected $signature = 'statamic:cargo:migrate:taxes';
 
@@ -94,12 +94,16 @@ class MigrateTaxes extends Command
                         default => 'everywhere',
                     };
 
+                    [$country, $state] = isset($data['country'])
+                        ? $this->mapCountryAndState($data['country'], $data['region'] ?? null)
+                        : [null, null];
+
                     TaxZone::make()
                         ->handle($data['id'])
                         ->set('title', $data['name'])
                         ->set('type', $type)
-                        ->set('countries', isset($data['country']) ? [$data['country']] : null)
-                        ->set('states', isset($data['region']) ? [$data['region']] : null)
+                        ->set('countries', $country ? [$country] : null)
+                        ->set('states', $state ? [$state] : null)
                         ->save();
                 });
 

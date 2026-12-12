@@ -66,14 +66,18 @@ class MigrateTaxesTest extends MigratorTestCase
 
         $this->writeYaml('tax-zones/everywhere.yaml', ['id' => 'everywhere', 'name' => 'Everywhere']);
         $this->writeYaml('tax-zones/uk.yaml', ['id' => 'uk', 'name' => 'UK', 'country' => 'GB']);
-        $this->writeYaml('tax-zones/scotland.yaml', ['id' => 'scotland', 'name' => 'Scotland', 'country' => 'GB', 'region' => 'gb-sct']);
+        $this->writeYaml('tax-zones/california.yaml', ['id' => 'california', 'name' => 'California', 'country' => 'US', 'region' => 'us-ca']);
 
         $this->artisan('statamic:cargo:migrate:taxes')->assertSuccessful();
 
         $this->assertEquals('Everywhere', TaxZone::find('everywhere')->get('title'));
         $this->assertEquals('everywhere', TaxZone::find('everywhere')->get('type'));
         $this->assertEquals('countries', TaxZone::find('uk')->get('type'));
-        $this->assertEquals('states', TaxZone::find('scotland')->get('type'));
+        $this->assertEquals(['GBR'], TaxZone::find('uk')->get('countries'));
+        $this->assertNull(TaxZone::find('uk')->get('states'));
+        $this->assertEquals('states', TaxZone::find('california')->get('type'));
+        $this->assertEquals(['USA'], TaxZone::find('california')->get('countries'));
+        $this->assertEquals(['CA'], TaxZone::find('california')->get('states'));
     }
 
     #[Test]
