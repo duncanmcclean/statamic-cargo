@@ -248,7 +248,7 @@ class Mollie extends PaymentGateway
     public function fieldtypeDetails(Order $order): array
     {
         return [
-            __('Payment ID') => $order->get('mollie_payment_id'),
+            __('Payment ID') => e($order->get('mollie_payment_id')),
             __('Amount') => Money::format($order->grandTotal(), $order->site()),
         ];
     }

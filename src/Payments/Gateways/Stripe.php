@@ -298,8 +298,10 @@ class Stripe extends PaymentGateway
 
     public function fieldtypeDetails(Order $order): array
     {
+        $paymentIntent = e($order->get('stripe_payment_intent'));
+
         return [
-            __('Payment ID') => "<a href='https://dashboard.stripe.com/payments/{$order->get('stripe_payment_intent')}' target='_blank'>{$order->get('stripe_payment_intent')}</a>",
+            __('Payment ID') => "<a href='https://dashboard.stripe.com/payments/{$paymentIntent}' target='_blank'>{$paymentIntent}</a>",
             __('Amount') => Money::format($order->grandTotal(), $order->site()),
         ];
     }
