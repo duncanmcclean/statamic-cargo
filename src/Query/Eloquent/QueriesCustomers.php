@@ -14,10 +14,19 @@ trait QueriesCustomers
      */
     private function queryByCustomer($operator = null, $value = null, $boolean = 'and'): self
     {
-        if (Str::startsWith($value ?? $operator, 'guest::')) {
-            $email = Str::after($value ?? $operator, 'guest::');
+        if (is_null($value)) {
+            $value = $operator;
+            $operator = '=';
+        }
 
-            $this->builder->whereRaw("customer LIKE '{%' AND json_extract(customer, '$.email') = ?", [$email]);
+        if (Str::startsWith($value, 'guest::')) {
+            $email = Str::after($value, 'guest::');
+
+            $this->builder->getQuery()->where(function ($query) use ($operator, $email) {
+                $query
+                    ->where('customer', 'LIKE', '{%')
+                    ->where('customer->email', $operator, $email);
+            }, boolean: $boolean);
 
             return $this;
         }

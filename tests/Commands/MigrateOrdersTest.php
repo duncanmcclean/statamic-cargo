@@ -6,6 +6,7 @@ use DuncanMcClean\Cargo\Facades\Discount;
 use DuncanMcClean\Cargo\Facades\Order;
 use DuncanMcClean\Cargo\Orders\Eloquent\OrderModel;
 use Illuminate\Database\Schema\Blueprint as SchemaBlueprint;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
@@ -91,6 +92,30 @@ class MigrateOrdersTest extends MigratorTestCase
     }
 
     #[Test]
+    public function migrates_line_item_unit_prices()
+    {
+        $this->useEntryOrders();
+
+        $this->makeOrderEntry('abc', [
+            'items' => [
+                ['id' => 'one', 'product' => 't-shirt', 'quantity' => 2, 'total' => 2000],
+                ['id' => 'two', 'product' => 'hoodie', 'quantity' => 3, 'total' => 4500],
+                ['id' => 'three', 'product' => 'hoodie', 'quantity' => 0, 'total' => 0],
+            ],
+        ]);
+
+        $this->artisan('statamic:cargo:migrate:orders')->assertSuccessful();
+
+        $lineItems = Order::find('abc')->lineItems();
+
+        $this->assertEquals(1000, $lineItems->find('one')->unitPrice());
+        $this->assertEquals(2000, $lineItems->find('one')->total());
+        $this->assertEquals(1500, $lineItems->find('two')->unitPrice());
+        $this->assertEquals(4500, $lineItems->find('two')->total());
+        $this->assertEquals(0, $lineItems->find('three')->unitPrice());
+    }
+
+    #[Test]
     public function migrates_line_item_tax_and_metadata()
     {
         $this->useEntryOrders();
@@ -152,6 +177,34 @@ class MigrateOrdersTest extends MigratorTestCase
     }
 
     #[Test]
+    public function migrates_separate_billing_addresses()
+    {
+        $this->useEntryOrders();
+
+        $this->makeOrderEntry('abc', [
+            'billing_name' => 'Toby Ziegler',
+            'billing_address_line1' => '1 Main Street',
+            'billing_address_line2' => 'Apartment 2',
+            'billing_city' => 'Manchester',
+            'billing_postal_code' => '03101',
+            'billing_country' => 'US',
+            'billing_region' => 'us-nh',
+        ]);
+
+        $this->artisan('statamic:cargo:migrate:orders')->assertSuccessful();
+
+        $this->assertEquals([
+            'name' => 'Toby Ziegler',
+            'line_1' => '1 Main Street',
+            'line_2' => 'Apartment 2',
+            'city' => 'Manchester',
+            'postcode' => '03101',
+            'country' => 'USA',
+            'state' => 'NH',
+        ], Order::find('abc')->get('billing_address'));
+    }
+
+    #[Test]
     public function migrates_payment_shipping_and_discount_details()
     {
         $this->useEntryOrders();
@@ -198,8 +251,11 @@ class MigrateOrdersTest extends MigratorTestCase
         $timelineEvents = Order::find('abc')->get('timeline_events');
 
         $this->assertEquals(['datetime' => '2023-11-14 22:13:20', 'type' => 'order_created'], $timelineEvents[0]);
-        $this->assertEquals('2023-11-14 22:15:00', $timelineEvents[1]['datetime']);
-        $this->assertEquals('payment_received', $timelineEvents[1]['metadata']['New Status']);
+        $this->assertEquals([
+            'datetime' => '2023-11-14 22:15:00',
+            'type' => 'order_status_changed',
+            'metadata' => ['Original Status' => 'payment_pending', 'New Status' => 'payment_received'],
+        ], $timelineEvents[1]);
         $this->assertEquals([
             'datetime' => '2023-11-14 22:16:40',
             'type' => 'order_status_changed',
@@ -302,9 +358,29 @@ class MigrateOrdersTest extends MigratorTestCase
         $this->assertEquals('payment_received', $order->status()->value);
         $this->assertEquals('2023-11-14 22:13:20', $order->date()->format('Y-m-d H:i:s'));
         $this->assertEquals('cj', $order->customer()->id());
-        $this->assertEquals(2000, $order->lineItems()->find('one')->total());
+        $this->assertEquals(1000, $order->lineItems()->find('one')->unitPrice());
         $this->assertEquals('tr_123', $order->get('mollie_payment_id'));
         $this->assertEquals(['name' => 'CJ Cregg'], $order->get('shipping_address'));
+    }
+
+    #[Test]
+    public function importing_orders_into_the_database_does_not_shift_dates()
+    {
+        config()->set('app.timezone', 'Europe/Berlin');
+        date_default_timezone_set('Europe/Berlin');
+
+        $date = Carbon::parse('2025-08-18 10:00:00', 'UTC');
+
+        Order::make()
+            ->id('abc')
+            ->orderNumber(1001)
+            ->date($date)
+            ->customer(['name' => 'CJ Cregg', 'email' => 'cj.cregg@whitehouse.gov'])
+            ->save();
+
+        $this->artisan('statamic:cargo:database-orders', ['--import' => true])->assertSuccessful();
+
+        $this->assertTrue(OrderModel::find('abc')->date->equalTo($date));
     }
 
     private function useEntryOrders(): void

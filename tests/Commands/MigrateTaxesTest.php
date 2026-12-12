@@ -66,14 +66,18 @@ class MigrateTaxesTest extends MigratorTestCase
 
         $this->writeYaml('tax-zones/everywhere.yaml', ['id' => 'everywhere', 'name' => 'Everywhere']);
         $this->writeYaml('tax-zones/uk.yaml', ['id' => 'uk', 'name' => 'UK', 'country' => 'GB']);
-        $this->writeYaml('tax-zones/scotland.yaml', ['id' => 'scotland', 'name' => 'Scotland', 'country' => 'GB', 'region' => 'gb-sct']);
+        $this->writeYaml('tax-zones/california.yaml', ['id' => 'california', 'name' => 'California', 'country' => 'US', 'region' => 'us-ca']);
 
         $this->artisan('statamic:cargo:migrate:taxes')->assertSuccessful();
 
         $this->assertEquals('Everywhere', TaxZone::find('everywhere')->get('title'));
         $this->assertEquals('everywhere', TaxZone::find('everywhere')->get('type'));
         $this->assertEquals('countries', TaxZone::find('uk')->get('type'));
-        $this->assertEquals('states', TaxZone::find('scotland')->get('type'));
+        $this->assertEquals(['GBR'], TaxZone::find('uk')->get('countries'));
+        $this->assertNull(TaxZone::find('uk')->get('states'));
+        $this->assertEquals('states', TaxZone::find('california')->get('type'));
+        $this->assertEquals(['USA'], TaxZone::find('california')->get('countries'));
+        $this->assertEquals(['CA'], TaxZone::find('california')->get('states'));
     }
 
     #[Test]
@@ -85,12 +89,12 @@ class MigrateTaxesTest extends MigratorTestCase
         $this->writeYaml('tax-categories/reduced.yaml', ['id' => 'reduced', 'name' => 'Reduced']);
         $this->writeYaml('tax-zones/uk.yaml', ['id' => 'uk', 'name' => 'UK', 'country' => 'GB']);
         $this->writeYaml('tax-rates/uk-standard.yaml', ['id' => 'uk-standard', 'name' => 'Standard', 'rate' => 20, 'category' => 'standard', 'zone' => 'uk']);
-        $this->writeYaml('tax-rates/uk-reduced.yaml', ['id' => 'uk-reduced', 'name' => 'Reduced', 'rate' => 5, 'category' => 'reduced', 'zone' => 'uk']);
+        $this->writeYaml('tax-rates/uk-reduced.yaml', ['id' => 'uk-reduced', 'name' => 'Reduced', 'rate' => '7.5', 'category' => 'reduced', 'zone' => 'uk']);
         $this->writeYaml('tax-rates/deleted-zone.yaml', ['id' => 'deleted-zone', 'name' => 'Deleted', 'rate' => 10, 'category' => 'standard', 'zone' => 'deleted']);
 
         $this->artisan('statamic:cargo:migrate:taxes')->assertSuccessful();
 
-        $this->assertEquals(['standard' => 20, 'reduced' => 5], TaxZone::find('uk')->rates()->all());
+        $this->assertEquals(['standard' => 20, 'reduced' => 7.5], TaxZone::find('uk')->rates()->all());
         $this->assertNull(TaxZone::find('deleted'));
     }
 

@@ -104,7 +104,7 @@ class DatabaseOrders extends Command
                     ['id' => $order->id()],
                     [
                         'order_number' => $order->orderNumber(),
-                        'date' => $order->date(),
+                        'date' => $order->date()?->copy()->setTimezone(config('app.timezone')),
                         'site' => $order->site(),
                         'cart' => $order->cart(),
                         'status' => $order->status(),

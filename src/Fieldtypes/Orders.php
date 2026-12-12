@@ -3,18 +3,17 @@
 namespace DuncanMcClean\Cargo\Fieldtypes;
 
 use DuncanMcClean\Cargo\Facades\Order;
+use DuncanMcClean\Cargo\Http\Controllers\CP\Orders\QueriesOrderSearch;
 use DuncanMcClean\Cargo\Http\Resources\CP\Orders\Order as OrderResource;
-use Illuminate\Support\Str;
 use Statamic\CP\Column;
 use Statamic\CP\Columns;
-use Statamic\Facades\User;
 use Statamic\Fieldtypes\Relationship;
 use Statamic\Query\Scopes\Filters\Concerns\QueriesFilters;
 use Statamic\Statamic;
 
 class Orders extends Relationship
 {
-    use QueriesFilters;
+    use QueriesFilters, QueriesOrderSearch;
 
     protected $canEdit = true;
     protected $canCreate = false;
@@ -79,30 +78,7 @@ class Orders extends Relationship
     {
         $query = Order::query();
 
-        if ($search = $request->search) {
-            $query
-                ->where('id', $search)
-                ->orWhere('date', 'LIKE', '%'.$search.'%')
-                ->orWhere('order_number', 'LIKE', '%'.Str::remove('#', $search).'%')
-                ->orWhere(function ($query) use ($search) {
-                    $users = User::query()
-                        ->where('email', 'LIKE', '%'.$search.'%')
-                        ->when(User::blueprint()->hasField('first_name'), function ($query) use ($search) {
-                            foreach (explode(' ', $search) as $word) {
-                                $query
-                                    ->orWhere('first_name', 'LIKE', '%'.$word.'%')
-                                    ->orWhere('last_name', 'LIKE', '%'.$word.'%');
-                            }
-                        }, function ($query) use ($search) {
-                            $query->orWhere('name', 'LIKE', '%'.$search.'%');
-                        })
-                        ->pluck('id')
-                        ->all();
-
-                    $query->whereIn('customer', $users);
-                })
-                ->orWhere('customer', "guest::$search%");
-        }
+        $this->applyOrderSearch($query, $request->search);
 
         if ($site = $request->site) {
             $query->where('site', $site);

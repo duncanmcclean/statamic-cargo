@@ -45,6 +45,7 @@ class MigrateCartsTest extends MigratorTestCase
         $this->assertEquals(2500, $cart->grandTotal());
         $this->assertEquals(2000, $cart->subTotal());
         $this->assertEquals(500, $cart->shippingTotal());
+        $this->assertEquals(1000, $cart->lineItems()->find('one')->unitPrice());
         $this->assertEquals(2000, $cart->lineItems()->find('one')->total());
         $this->assertEquals('royal_mail', $cart->get('shipping_method'));
         $this->assertEquals(['name' => 'CJ Cregg'], $cart->get('shipping_address'));
