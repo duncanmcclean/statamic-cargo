@@ -17,7 +17,7 @@ class CheckoutController
         $cart = Cart::current();
 
         if ($cart->isPaid()) {
-            $paymentGateway = PaymentGateway::find($paymentGateway);
+            $paymentGateway = $paymentGateway ? PaymentGateway::find($paymentGateway) : null;
 
             throw_if(! $paymentGateway || ! $paymentGateway->isAvailable($cart), NotFoundHttpException::class);
         } else {

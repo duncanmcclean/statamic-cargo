@@ -25,7 +25,7 @@ class TotalRevenue extends Widget
         $totalRevenueLastPeriod = Order::query()
             ->where('site', Site::selected()->handle())
             ->where('date', '<', Carbon::now()->subDays($days)->startOfDay())
-            ->where('date', '>=', Carbon::now()->subDays($days * 2)->endOfDay())
+            ->where('date', '>=', Carbon::now()->subDays($days * 2 + 1)->startOfDay())
             ->sum('grand_total');
 
         [$trend, $trendDirection] = $this->calculateTrend($totalRevenue, $totalRevenueLastPeriod);

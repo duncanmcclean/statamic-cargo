@@ -41,7 +41,7 @@ class AddLineItemRequest extends CustomizableFormRequest
                 function ($attribute, $value, $fail) {
                     $product = Product::find($this->product);
 
-                    if ($product->isVariantProduct()) {
+                    if ($product?->isVariantProduct()) {
                         $variant = $product->variant($value);
 
                         if (! $variant) {
@@ -52,6 +52,7 @@ class AddLineItemRequest extends CustomizableFormRequest
                 },
             ],
             'quantity' => ['nullable', 'integer', 'gt:0'],
+            'customer' => ['nullable', 'array'],
             'customer.email' => ['nullable', 'email:filter', new EmailWithoutPathCharacters, new UniqueCustomerEmail],
             'email' => ['nullable', 'email:filter', new EmailWithoutPathCharacters, new UniqueCustomerEmail],
         ];

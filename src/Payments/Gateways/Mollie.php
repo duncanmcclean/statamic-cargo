@@ -67,7 +67,7 @@ class Mollie extends PaymentGateway
             'description' => config('app.name'),
             'amount' => $this->formatAmount(site: $cart->site(), amount: $cart->grandTotal()),
             'redirectUrl' => $this->checkoutUrl(),
-            'cancelUrl' => route(config('statamic.cargo.routes.checkout')),
+            'cancelUrl' => $this->checkoutUrl(),
             'webhookUrl' => $this->webhookUrl(),
             'lines' => $cart->lineItems()
                 ->map(function (LineItem $lineItem) use ($cart) {

@@ -14,6 +14,7 @@ use Mollie\Api\Fake\MockMollieClient;
 use Mollie\Api\Fake\MockResponse;
 use Mollie\Api\Http\PendingRequest;
 use Mollie\Api\Http\Requests\CreatePaymentRefundRequest;
+use Mollie\Api\Http\Requests\CreatePaymentRequest;
 use Mollie\Api\Http\Requests\GetPaymentRequest;
 use Mollie\Api\Http\Requests\UpdatePaymentRequest;
 use Mollie\Api\MollieApiClient;
@@ -321,6 +322,35 @@ class MollieTest extends TestCase
 
         $originalPayment = $this->mollie->payments->get($originalPayment->id);
         $this->assertEquals('Outdated payment', $originalPayment->description);
+    }
+
+    #[Test]
+    public function it_can_setup_a_payment_without_a_default_checkout_route()
+    {
+        config()->set('statamic.cargo.routes', [
+            'default' => [
+                'checkout' => 'checkout',
+                'checkout_confirmation' => 'checkout.confirmation',
+            ],
+        ]);
+
+        $cart = $this->makeCartWithGuestCustomer();
+
+        $mollie = $this->fakeMollieApi([
+            CreatePaymentRequest::class => $this->paymentResponse([
+                'status' => PaymentStatus::OPEN,
+                '_links' => ['checkout' => ['href' => 'https://www.mollie.com/checkout/tr_12345', 'type' => 'text/html']],
+            ]),
+        ]);
+
+        $setup = (new Mollie)->setup($cart);
+
+        $this->assertEquals('https://www.mollie.com/checkout/tr_12345', $setup['checkout_url']);
+
+        $mollie->assertSent(function (PendingRequest $request) {
+            return $request->getRequest() instanceof CreatePaymentRequest
+                && $request->payload()->get('cancelUrl') === 'http://localhost/!/cargo/payments/mollie/checkout';
+        });
     }
 
     #[Test]

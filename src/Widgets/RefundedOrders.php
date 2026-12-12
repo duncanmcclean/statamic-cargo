@@ -25,17 +25,23 @@ class RefundedOrders extends Widget
         $refundedOrdersLastPeriod = Order::query()
             ->where('site', Site::selected()->handle())
             ->where('date', '<', Carbon::now()->subDays($days)->startOfDay())
-            ->where('date', '>=', Carbon::now()->subDays($days * 2)->endOfDay())
+            ->where('date', '>=', Carbon::now()->subDays($days * 2 + 1)->startOfDay())
             ->where('amount_refunded', '>', 0)
             ->count();
 
         [$trend, $trendDirection] = $this->calculateTrend($refundedOrders, $refundedOrdersLastPeriod);
 
+        $trendDirection = match ($trendDirection) {
+            'up' => 'down',
+            'down' => 'up',
+            default => null,
+        };
+
         return VueComponent::render('statistic-widget', [
             'title' => __('Refunded Orders past :days days', ['days' => $days]),
             'value' => $refundedOrders,
             'trend' => $trend,
-            'trendDirection' => $trendDirection === 'down' ? 'up' : 'down',
+            'trendDirection' => $trendDirection,
         ]);
     }
 }

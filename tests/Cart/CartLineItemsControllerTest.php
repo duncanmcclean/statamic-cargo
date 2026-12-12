@@ -374,6 +374,39 @@ class CartLineItemsControllerTest extends TestCase
     }
 
     #[Test]
+    public function a_validation_error_is_thrown_when_product_is_invalid_and_a_variant_is_provided()
+    {
+        $cart = $this->makeCart();
+
+        $this
+            ->post('/!/cargo/cart/line-items', [
+                'product' => 'invalid-product',
+                'variant' => 'invalid-variant',
+                'quantity' => 1,
+            ])
+            ->assertSessionHasErrors('product');
+
+        $this->assertCount(0, $cart->fresh()->lineItems());
+    }
+
+    #[Test]
+    public function a_validation_error_is_thrown_when_customer_is_not_an_array()
+    {
+        $cart = $this->makeCart();
+        $product = $this->makeProduct();
+
+        $this
+            ->post('/!/cargo/cart/line-items', [
+                'product' => $product->id(),
+                'quantity' => 1,
+                'customer' => 'foo',
+            ])
+            ->assertSessionHasErrors('customer');
+
+        $this->assertCount(0, $cart->fresh()->lineItems());
+    }
+
+    #[Test]
     public function a_validation_error_is_thrown_when_variant_is_invalid()
     {
         $cart = $this->makeCart();

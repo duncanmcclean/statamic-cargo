@@ -24,7 +24,7 @@ class TotalSales extends Widget
         $totalSalesLastPeriod = Order::query()
             ->where('site', Site::selected()->handle())
             ->where('date', '<', Carbon::now()->subDays($days)->startOfDay())
-            ->where('date', '>=', Carbon::now()->subDays($days * 2)->endOfDay())
+            ->where('date', '>=', Carbon::now()->subDays($days * 2 + 1)->startOfDay())
             ->count();
 
         [$trend, $trendDirection] = $this->calculateTrend($totalSales, $totalSalesLastPeriod);
