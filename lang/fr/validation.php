@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'discounts_no_longer_available' => 'Une ou plusieurs remises de votre panier ne sont plus disponibles.',
     'invalid_discount_code' => 'Le code de réduction est invalide.',
     'no_physical_products' => 'Ce panier ne contient aucun produit physique.',
     'prerequisite_product' => 'Vous devez acheter :product avant de pouvoir acheter ce produit.',

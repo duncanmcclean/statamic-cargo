@@ -5,6 +5,7 @@ namespace DuncanMcClean\Cargo\Orders\Actions;
 use DuncanMcClean\Cargo\Contracts\Cart\Cart;
 use DuncanMcClean\Cargo\Contracts\Orders\Order;
 use DuncanMcClean\Cargo\Discounts\Actions\UpdateDiscounts;
+use DuncanMcClean\Cargo\Exceptions\DiscountMaximumUsesReached;
 use DuncanMcClean\Cargo\Exceptions\PreventCheckout;
 use DuncanMcClean\Cargo\Facades;
 use DuncanMcClean\Cargo\Orders\LineItem;
@@ -72,8 +73,13 @@ class CreateOrderFromCart
             $paymentGateway->process($order);
         }
 
+        try {
+            app(UpdateDiscounts::class)->handle($order);
+        } catch (DiscountMaximumUsesReached) {
+            throw new PreventCheckout(__('cargo::validation.discounts_no_longer_available'));
+        }
+
         app(UpdateStock::class)->handle($order);
-        app(UpdateDiscounts::class)->handle($order);
 
         return $order;
     }
