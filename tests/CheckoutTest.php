@@ -432,6 +432,50 @@ class CheckoutTest extends TestCase
     }
 
     #[Test]
+    public function action_throws_prevent_checkout_exception_when_discount_has_been_used_up()
+    {
+        Event::fake(DiscountRedeemed::class);
+
+        $discount = tap(Discount::make()->handle('a')->set('discount_code', 'A')->type('amount_off')->set('amount_off', 100)->set('maximum_uses', 1))->save();
+
+        $cart = $this->makeCart(['discount_code' => 'A']);
+
+        $discount->set('redemptions_count', 1)->save();
+
+        try {
+            app(CreateOrderFromCart::class)->handle($cart, new FakePaymentGateway);
+
+            $this->fail('Expected a PreventCheckout exception.');
+        } catch (PreventCheckout $e) {
+            $this->assertEquals('One or more discounts in your cart are no longer available.', $e->getMessage());
+        }
+
+        $this->assertNull(Facades\Order::query()->where('cart', $cart->id())->first());
+        $this->assertEquals(1, Discount::find('a')->get('redemptions_count'));
+        Event::assertNotDispatched(DiscountRedeemed::class);
+    }
+
+    #[Test]
+    public function discount_redemptions_are_restored_when_payment_gateway_prevents_checkout_during_processing()
+    {
+        Event::fake(DiscountRedeemed::class);
+
+        Discount::make()->handle('a')->set('discount_code', 'A')->type('amount_off')->set('amount_off', 100)->set('maximum_uses', 1)->save();
+
+        $cart = $this->makeCart(['discount_code' => 'A']);
+
+        try {
+            app(CreateOrderFromCart::class)->handle($cart, new PreventingPaymentGateway);
+
+            $this->fail('Expected a PreventCheckout exception.');
+        } catch (PreventCheckout) {
+        }
+
+        $this->assertEquals(0, Discount::find('a')->get('redemptions_count', 0));
+        Event::assertNotDispatched(DiscountRedeemed::class);
+    }
+
+    #[Test]
     public function action_creates_order_from_cart()
     {
         $cart = $this->makeCart();

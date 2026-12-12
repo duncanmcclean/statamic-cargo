@@ -63,6 +63,8 @@ $cart->save();
 
 Typically run during the Checkout process, the `UpdateDiscounts` action is responsible for updating the "redemption count" on discounts, and dispatching the [`DiscountRedeemed`](/extending/events/list#discountredeemed) event.
 
+When a discount can't be redeemed, a `DiscountMaximumUsesReached` exception is thrown.
+
 ```php
 use DuncanMcClean\Cargo\Discounts\Actions\UpdateDiscounts;
 

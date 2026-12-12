@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'discounts_no_longer_available' => 'Ein oder mehrere Rabatte in Ihrem Warenkorb sind nicht mehr verfügbar.',
     'invalid_discount_code' => 'Ungültiger Rabattcode.',
     'no_physical_products' => 'Dieser Warenkorb enthält keine physischen Produkte.',
     'prerequisite_product' => 'Bevor Sie dieses Produkt kaufen können, müssen Sie zuerst :product kaufen.',
