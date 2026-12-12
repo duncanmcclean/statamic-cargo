@@ -43,7 +43,7 @@ trait MapsAddresses
         $billingAddress = array_filter([
             'name' => $useShippingAddressForBilling ? $shippingName : $data->get('billing_name'),
             'line_1' => $useShippingAddressForBilling ? $shippingLine1 : $data->get('billing_address', $data->get('billing_address_line1')),
-            'line_2' => $useShippingAddressForBilling ? $shippingLine2 : $data->get('billing_address_line1'),
+            'line_2' => $useShippingAddressForBilling ? $shippingLine2 : $data->get('billing_address_line2'),
             'city' => $useShippingAddressForBilling ? $shippingCity : $data->get('billing_city'),
             'postcode' => $useShippingAddressForBilling ? $shippingPostcode : $data->get('billing_zip_code', $data->get('billing_postal_code')),
             'country' => $useShippingAddressForBilling ? $shippingCountry : $billingCountry,

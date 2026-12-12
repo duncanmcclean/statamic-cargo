@@ -177,6 +177,34 @@ class MigrateOrdersTest extends MigratorTestCase
     }
 
     #[Test]
+    public function migrates_separate_billing_addresses()
+    {
+        $this->useEntryOrders();
+
+        $this->makeOrderEntry('abc', [
+            'billing_name' => 'Toby Ziegler',
+            'billing_address_line1' => '1 Main Street',
+            'billing_address_line2' => 'Apartment 2',
+            'billing_city' => 'Manchester',
+            'billing_postal_code' => '03101',
+            'billing_country' => 'US',
+            'billing_region' => 'us-nh',
+        ]);
+
+        $this->artisan('statamic:cargo:migrate:orders')->assertSuccessful();
+
+        $this->assertEquals([
+            'name' => 'Toby Ziegler',
+            'line_1' => '1 Main Street',
+            'line_2' => 'Apartment 2',
+            'city' => 'Manchester',
+            'postcode' => '03101',
+            'country' => 'USA',
+            'state' => 'NH',
+        ], Order::find('abc')->get('billing_address'));
+    }
+
+    #[Test]
     public function migrates_payment_shipping_and_discount_details()
     {
         $this->useEntryOrders();
