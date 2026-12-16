@@ -197,6 +197,26 @@ class TimelineEventsTest extends TestCase
         ], $order->fresh()->timelineEvents()->toArray());
     }
 
+    /**
+     * @see https://github.com/duncanmcclean/statamic-cargo/issues/401
+     */
+    #[Test]
+    public function order_updated_event_is_not_recorded_when_only_a_timeline_event_was_appended()
+    {
+        Carbon::setTestNow(Carbon::parse('2025-01-15 12:00:00'));
+
+        $order = $this->makeOrder();
+
+        Carbon::setTestNow(Carbon::parse('2025-01-15 14:00:00'));
+
+        $order->appendTimelineEvent(SomethingHappened::class)->save();
+
+        $this->assertEquals([
+            ['datetime' => '2025-01-15 12:00:00', 'type' => 'order_created', 'user' => null, 'metadata' => []],
+            ['datetime' => '2025-01-15 14:00:00', 'type' => 'something_happened', 'user' => null, 'metadata' => []],
+        ], $order->fresh()->timelineEvents()->toArray());
+    }
+
     #[Test]
     public function order_status_changed_event_is_recorded()
     {
