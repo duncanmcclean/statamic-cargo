@@ -166,6 +166,43 @@ class TimelineEventsTest extends TestCase
     }
 
     #[Test]
+    public function order_updated_event_is_not_recorded_when_only_a_timeline_event_was_appended()
+    {
+        Carbon::setTestNow(Carbon::parse('2025-01-15 12:00:00'));
+
+        $order = $this->makeOrder();
+
+        Carbon::setTestNow(Carbon::parse('2025-01-15 14:00:00'));
+
+        $order->appendTimelineEvent(SomethingHappened::class)->save();
+
+        $this->assertEquals([
+            ['datetime' => '2025-01-15 12:00:00', 'type' => 'order_created', 'user' => null, 'metadata' => []],
+            ['datetime' => '2025-01-15 14:00:00', 'type' => 'something_happened', 'user' => null, 'metadata' => []],
+        ], $order->fresh()->timelineEvents()->toArray());
+    }
+
+    #[Test]
+    public function order_updated_event_does_not_include_timeline_events()
+    {
+        Carbon::setTestNow(Carbon::parse('2025-01-15 12:00:00'));
+
+        $order = $this->makeOrder();
+
+        Carbon::setTestNow(Carbon::parse('2025-01-15 14:00:00'));
+
+        $order->set('notes', 'Test notes')->appendTimelineEvent(SomethingHappened::class)->save();
+
+        $this->assertEquals([
+            ['datetime' => '2025-01-15 12:00:00', 'type' => 'order_created', 'user' => null, 'metadata' => []],
+            ['datetime' => '2025-01-15 14:00:00', 'type' => 'something_happened', 'user' => null, 'metadata' => []],
+            ['datetime' => '2025-01-15 14:00:00', 'type' => 'order_updated', 'user' => null, 'metadata' => [
+                'notes' => 'Test notes',
+            ]],
+        ], $order->fresh()->timelineEvents()->toArray());
+    }
+
+    #[Test]
     public function order_updated_event_is_not_recorded_when_order_was_just_created()
     {
         Carbon::setTestNow(Carbon::parse('2025-01-15 12:00:00'));
