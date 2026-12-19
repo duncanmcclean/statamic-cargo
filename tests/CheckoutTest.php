@@ -189,6 +189,24 @@ class CheckoutTest extends TestCase
     }
 
     #[Test]
+    public function cant_checkout_when_product_belongs_to_another_site()
+    {
+        $this->setSites([
+            'en' => ['name' => 'English', 'locale' => 'en_GB', 'url' => 'http://localhost/', 'attributes' => ['currency' => 'GBP']],
+            'jp' => ['name' => 'Japanese', 'locale' => 'ja_JP', 'url' => 'http://localhost/jp/', 'attributes' => ['currency' => 'JPY']],
+        ]);
+
+        $cart = $this->makeCart();
+        $cart->site('jp')->save();
+
+        $this
+            ->get('/!/cargo/payments/fake/checkout')
+            ->assertSessionHasErrors(['checkout' => 'One or more items in your cart are no longer available.']);
+
+        $this->assertNull(Facades\Order::query()->where('cart', $cart->id())->first());
+    }
+
+    #[Test]
     public function cant_checkout_when_payment_gateway_prevents_checkout_during_processing()
     {
         PreventingPaymentGateway::register();

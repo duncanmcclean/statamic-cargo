@@ -48,6 +48,49 @@ class CartLineItemsControllerTest extends TestCase
     }
 
     #[Test]
+    public function it_adds_the_product_localization_for_the_carts_site()
+    {
+        $this->setSites([
+            'en' => ['name' => 'English', 'locale' => 'en_GB', 'url' => 'http://localhost/', 'attributes' => ['currency' => 'GBP']],
+            'jp' => ['name' => 'Japanese', 'locale' => 'ja_JP', 'url' => 'http://localhost/jp/', 'attributes' => ['currency' => 'JPY']],
+        ]);
+
+        Collection::make('products')->sites(['en', 'jp'])->save();
+        $english = tap(Entry::make()->collection('products')->locale('en')->data(['price' => 5000]))->save();
+        $japanese = tap($english->makeLocalization('jp')->data(['price' => 9000]))->save();
+
+        $this
+            ->from('http://localhost/jp/products')
+            ->post('/!/cargo/cart/line-items', ['product' => $english->id()])
+            ->assertSessionHasNoErrors();
+
+        $cart = Cart::query()->first();
+
+        $this->assertEquals('jp', $cart->site()->handle());
+        $this->assertEquals([$japanese->id()], $cart->lineItems()->map->product()->map->id()->all());
+        $this->assertEquals(9000, $cart->grandTotal());
+    }
+
+    #[Test]
+    public function it_doesnt_add_a_product_without_a_localization_for_the_carts_site()
+    {
+        $this->setSites([
+            'en' => ['name' => 'English', 'locale' => 'en_GB', 'url' => 'http://localhost/', 'attributes' => ['currency' => 'GBP']],
+            'jp' => ['name' => 'Japanese', 'locale' => 'ja_JP', 'url' => 'http://localhost/jp/', 'attributes' => ['currency' => 'JPY']],
+        ]);
+
+        Collection::make('products')->sites(['en', 'jp'])->save();
+        $english = tap(Entry::make()->collection('products')->locale('en')->data(['price' => 5000]))->save();
+
+        $this
+            ->from('http://localhost/jp/products')
+            ->post('/!/cargo/cart/line-items', ['product' => $english->id()])
+            ->assertSessionHasErrors('product');
+
+        $this->assertNull(Cart::query()->first());
+    }
+
+    #[Test]
     public function it_redirects_when_adding_a_line_item()
     {
         $this->makeCart();
