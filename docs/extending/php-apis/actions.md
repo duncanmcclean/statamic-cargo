@@ -103,6 +103,7 @@ The action will throw the `PreventCheckout` exception when:
 - Stock is unavailable for one or more products
 - The cart is missing a taxable address
 - The cart is missing customer information
+- The cart contains physical products, but no shipping option has been selected
 
 Before throwing the exception, the action cancels the payment and deletes the order, if one was created.
 

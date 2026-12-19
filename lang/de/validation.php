@@ -12,6 +12,7 @@ return [
     'refund_greater_than_remaining' => 'Sie können nicht mehr als den verbleibenden Betrag erstatten.',
     'refund_greater_than_zero' => 'Sie müssen einen Betrag größer als 0 eingeben.',
     'shipping_address_missing' => 'Die Lieferadresse fehlt im Warenkorb.',
+    'shipping_option_missing' => 'Bitte wählen Sie eine Versandoption aus, bevor Sie zur Kasse gehen.',
     'tax_class_invalid' => 'Die ausgewählte Steuerklasse ist ungültig.',
     'unique_discount_value' => 'Dieser Wert ist bereits vergeben.',
     'unique_tax_zone' => [

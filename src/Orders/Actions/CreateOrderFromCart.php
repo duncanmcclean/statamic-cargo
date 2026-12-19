@@ -63,6 +63,11 @@ class CreateOrderFromCart
             new PreventCheckout(__('Order cannot be created without customer information.'))
         );
 
+        throw_if(
+            Facades\ShippingMethod::all()->isNotEmpty() && $this->cartContainsPhysicalProducts($cart) && ! $cart->shippingOption(),
+            new PreventCheckout(__('cargo::validation.shipping_option_missing'))
+        );
+
         $order = tap(Facades\Order::makeFromCart($cart))->save();
 
         if ($order->isFree()) {
@@ -98,5 +103,12 @@ class CreateOrderFromCart
                 throw new PreventCheckout(__('cargo::validation.products_no_longer_available'));
             }
         });
+    }
+
+    private function cartContainsPhysicalProducts(Cart $cart): bool
+    {
+        return $cart->lineItems()
+            ->filter(fn (LineItem $lineItem) => $lineItem->product()->get('type', 'physical') === 'physical')
+            ->isNotEmpty();
     }
 }
