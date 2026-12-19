@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.20.5 (2026-12-19)
+
+### What's fixed
+- Exclude timeline events from "Order updated" events [#402](https://github.com/duncanmcclean/statamic-cargo/pull/402) by @JasperWelsing
+- Respect order permissions in the Orders fieldtype [#404](https://github.com/duncanmcclean/statamic-cargo/pull/404) by @duncanmcclean
+- Trim product data in cart API responses [#403](https://github.com/duncanmcclean/statamic-cargo/pull/403) by @duncanmcclean
+- Use the cart's site when adding products to the cart [#405](https://github.com/duncanmcclean/statamic-cargo/pull/405) by @duncanmcclean
+- Recalculate the cart at checkout [#406](https://github.com/duncanmcclean/statamic-cargo/pull/406) by @duncanmcclean
+- Prevent concurrent checkouts from overselling stock [#408](https://github.com/duncanmcclean/statamic-cargo/pull/408) by @duncanmcclean
+- Require a shipping option for physical products at checkout [#407](https://github.com/duncanmcclean/statamic-cargo/pull/407) by @duncanmcclean
+
+
+
 ## v1.20.4 (2026-12-12)
 
 ### What's fixed
