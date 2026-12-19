@@ -208,6 +208,34 @@ class CheckoutTest extends TestCase
      * @see https://github.com/duncanmcclean/statamic-cargo/issues/357
      */
     #[Test]
+    public function cant_checkout_when_stock_runs_out_during_checkout()
+    {
+        $cart = $this->makeCart();
+
+        $product = Entry::find('product-1');
+        $product->set('stock', 1)->save();
+
+        try {
+            app(CreateOrderFromCart::class)->handle($cart, new class extends FakePaymentGateway
+            {
+                public function process(Order $order): void
+                {
+                    Entry::find('product-1')->set('stock', 0)->save();
+
+                    parent::process($order);
+                }
+            });
+
+            $this->fail('Expected a PreventCheckout exception.');
+        } catch (PreventCheckout $e) {
+            $this->assertEquals('One or more items in your cart are no longer available.', $e->getMessage());
+        }
+
+        $this->assertNull(Facades\Order::query()->where('cart', $cart->id())->first());
+        $this->assertEquals(0, $product->fresh()->get('stock'));
+    }
+
+    #[Test]
     public function cant_checkout_when_product_is_unpublished()
     {
         $cart = $this->makeCart();

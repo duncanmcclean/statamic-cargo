@@ -3,66 +3,73 @@
 namespace DuncanMcClean\Cargo\Products\Actions;
 
 use DuncanMcClean\Cargo\Contracts\Orders\Order;
+use DuncanMcClean\Cargo\Contracts\Products\Product;
 use DuncanMcClean\Cargo\Events\ProductNoStockRemaining;
 use DuncanMcClean\Cargo\Events\ProductStockLow;
-use DuncanMcClean\Cargo\Facades\Product;
 use DuncanMcClean\Cargo\Orders\LineItem;
-use Illuminate\Support\Arr;
+use Illuminate\Validation\ValidationException;
 
 class UpdateStock
 {
-    public function handle(Order $order): void
+    use Concerns\InteractsWithStock;
+
+    public function handle(Order $order, bool $allowNegativeStock = false): void
     {
-        $order->lineItems()->each(function (LineItem $lineItem) {
-            if ($lineItem->product()->isStandardProduct() && $lineItem->product()->isStockEnabled()) {
-                $product = $lineItem->product();
+        $lineItems = $this->lineItemsWithStockEnabled($order);
+        $locks = $this->locks($lineItems);
 
-                // When the Price field isn't localized, we need to update the stock on the origin entry.
-                if ($product->hasOrigin() && ! $product->blueprint()->field('stock')?->isLocalizable()) {
-                    $product = Product::find($product->origin()->id());
-                }
+        try {
+            $locks->each->block(15);
 
-                $product->set('stock', $product->stock() - $lineItem->quantity())->save();
+            $products = $this->findProducts($lineItems);
 
-                if ($product->stock() < config('statamic.cargo.products.low_stock_threshold')) {
-                    ProductStockLow::dispatch($product);
-                }
+            $lineItems->each(function (LineItem $lineItem) use ($products) {
+                $this->decrementStock($products->get($this->stockKey($lineItem)), $lineItem);
+            });
 
-                if ($product->stock() === 0) {
-                    ProductNoStockRemaining::dispatch($product);
-                }
+            if (! $allowNegativeStock) {
+                $lineItems->each(function (LineItem $lineItem) use ($products) {
+                    $this->ensureStockIsNotNegative($products->get($this->stockKey($lineItem)), $lineItem);
+                });
             }
 
-            if ($lineItem->product()->isVariantProduct() && $lineItem->variant()->isStockEnabled()) {
-                $product = $lineItem->product();
+            $products->each->save();
+        } finally {
+            $locks->each->release();
+        }
 
-                // When the Product Variants field isn't localized, we need to update the stock on the origin entry.
-                if ($product->hasOrigin() && ! $product->blueprint()->field('product_variants')?->isLocalizable()) {
-                    $product = Product::find($product->origin()->id());
-                }
-
-                $productVariants = $product->productVariants();
-
-                $productVariants['options'] = collect(Arr::get($productVariants, 'options'))->map(function ($variant) use ($lineItem) {
-                    if (isset($variant['stock']) && $variant['key'] === $lineItem->variant()->key()) {
-                        $variant['stock'] -= $lineItem->quantity();
-                    }
-
-                    return $variant;
-                })->all();
-
-                $product->set('product_variants', $productVariants)->save();
-
-                $variant = $product->variant($lineItem->variant()->key());
-
-                if ($variant->stock() < config('statamic.cargo.products.low_stock_threshold')) {
-                    ProductStockLow::dispatch($variant);
-                }
-
-                if ($variant->stock() === 0) {
-                    ProductNoStockRemaining::dispatch($variant);
-                }
-            }
+        $lineItems->each(function (LineItem $lineItem) use ($products) {
+            $this->dispatchStockEvents($products->get($this->stockKey($lineItem)), $lineItem);
         });
+    }
+
+    private function ensureStockIsNotNegative(Product $product, LineItem $lineItem): void
+    {
+        if ($product->isStandardProduct() && $product->stock() < 0) {
+            throw ValidationException::withMessages([
+                'product' => __('cargo::validation.product_out_of_stock'),
+            ]);
+        }
+
+        if ($product->isVariantProduct() && $product->variant($lineItem->variant()->key())->stock() < 0) {
+            throw ValidationException::withMessages([
+                'variant' => __('cargo::validation.variant_out_of_stock'),
+            ]);
+        }
+    }
+
+    private function dispatchStockEvents(Product $product, LineItem $lineItem): void
+    {
+        $purchasable = $product->isVariantProduct()
+            ? $product->variant($lineItem->variant()->key())
+            : $product;
+
+        if ($purchasable->stock() < config('statamic.cargo.products.low_stock_threshold')) {
+            ProductStockLow::dispatch($purchasable);
+        }
+
+        if ($purchasable->stock() === 0) {
+            ProductNoStockRemaining::dispatch($purchasable);
+        }
     }
 }

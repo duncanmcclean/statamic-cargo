@@ -3,46 +3,29 @@
 namespace DuncanMcClean\Cargo\Products\Actions;
 
 use DuncanMcClean\Cargo\Contracts\Orders\Order;
-use DuncanMcClean\Cargo\Facades\Product;
 use DuncanMcClean\Cargo\Orders\LineItem;
-use Illuminate\Support\Arr;
 
 class RestoreStock
 {
+    use Concerns\InteractsWithStock;
+
     public function handle(Order $order): void
     {
-        $order->lineItems()->each(function (LineItem $lineItem) {
-            if ($lineItem->product()->isStandardProduct() && $lineItem->product()->isStockEnabled()) {
-                $product = $lineItem->product();
+        $lineItems = $this->lineItemsWithStockEnabled($order);
+        $locks = $this->locks($lineItems);
 
-                // When the Stock field isn't localized, we need to update the stock on the origin entry.
-                if ($product->hasOrigin() && ! $product->blueprint()->field('stock')?->isLocalizable()) {
-                    $product = Product::find($product->origin()->id());
-                }
+        try {
+            $locks->each->block(15);
 
-                $product->set('stock', $product->stock() + $lineItem->quantity())->save();
-            }
+            $products = $this->findProducts($lineItems);
 
-            if ($lineItem->product()->isVariantProduct() && $lineItem->variant()->isStockEnabled()) {
-                $product = $lineItem->product();
+            $lineItems->each(function (LineItem $lineItem) use ($products) {
+                $this->incrementStock($products->get($this->stockKey($lineItem)), $lineItem);
+            });
 
-                // When the Product Variants field isn't localized, we need to update the stock on the origin entry.
-                if ($product->hasOrigin() && ! $product->blueprint()->field('product_variants')?->isLocalizable()) {
-                    $product = Product::find($product->origin()->id());
-                }
-
-                $productVariants = $product->productVariants();
-
-                $productVariants['options'] = collect(Arr::get($productVariants, 'options'))->map(function ($variant) use ($lineItem) {
-                    if (isset($variant['stock']) && $variant['key'] === $lineItem->variant()->key()) {
-                        $variant['stock'] += $lineItem->quantity();
-                    }
-
-                    return $variant;
-                })->all();
-
-                $product->set('product_variants', $productVariants)->save();
-            }
-        });
+            $products->each->save();
+        } finally {
+            $locks->each->release();
+        }
     }
 }

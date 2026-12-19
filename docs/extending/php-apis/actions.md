@@ -117,9 +117,10 @@ use DuncanMcClean\Cargo\Products\Actions\UpdateStock;
 app(UpdateStock::class)->handle($order);
 ```
 
-| Parameter | Description                                       |
-|-----------|---------------------------------------------------|
-| `order`   | Instance of [`Order`](/extending/php-apis/orders) |
+| Parameter            | Description                                                                 |
+|----------------------|-----------------------------------------------------------------------------|
+| `order`              | Instance of [`Order`](/extending/php-apis/orders)                           |
+| `allowNegativeStock` | Optional. When `true`, stock is updated even when it would drop below zero. |
 
 ## ValidateStock
 

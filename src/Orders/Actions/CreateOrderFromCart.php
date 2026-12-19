@@ -80,7 +80,11 @@ class CreateOrderFromCart
             throw new PreventCheckout(__('cargo::validation.discounts_no_longer_available'));
         }
 
-        app(UpdateStock::class)->handle($order);
+        try {
+            app(UpdateStock::class)->handle($order);
+        } catch (ValidationException) {
+            throw new PreventCheckout(__('cargo::validation.products_no_longer_available'));
+        }
 
         return $order;
     }
