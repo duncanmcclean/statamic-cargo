@@ -2,6 +2,8 @@
 
 namespace DuncanMcClean\Cargo\Http\Requests\Cart;
 
+use DuncanMcClean\Cargo\Contracts\Products\Product as ProductContract;
+use DuncanMcClean\Cargo\Facades\Cart;
 use DuncanMcClean\Cargo\Facades\Product;
 use DuncanMcClean\Cargo\Http\Requests\CustomizableFormRequest;
 use DuncanMcClean\Cargo\Rules\UniqueCustomerEmail;
@@ -22,7 +24,7 @@ class AddLineItemRequest extends CustomizableFormRequest
             'product' => [
                 'required',
                 function ($attribute, $value, $fail) {
-                    $product = Product::find($value);
+                    $product = $this->product();
 
                     if (! $product) {
                         return $fail(__('cargo::validation.product_not_found'));
@@ -37,9 +39,9 @@ class AddLineItemRequest extends CustomizableFormRequest
                 },
             ],
             'variant' => [
-                Rule::requiredIf(fn () => Product::find($this->product)?->isVariantProduct()),
+                Rule::requiredIf(fn () => $this->product()?->isVariantProduct()),
                 function ($attribute, $value, $fail) {
-                    $product = Product::find($this->product);
+                    $product = $this->product();
 
                     if ($product?->isVariantProduct()) {
                         $variant = $product->variant($value);
@@ -56,6 +58,11 @@ class AddLineItemRequest extends CustomizableFormRequest
             'customer.email' => ['nullable', 'email:filter', new EmailWithoutPathCharacters, new UniqueCustomerEmail],
             'email' => ['nullable', 'email:filter', new EmailWithoutPathCharacters, new UniqueCustomerEmail],
         ];
+    }
+
+    public function product(): ?ProductContract
+    {
+        return Product::find($this->input('product'))?->in(Cart::current()->site()->handle());
     }
 
     public function validateResolved()

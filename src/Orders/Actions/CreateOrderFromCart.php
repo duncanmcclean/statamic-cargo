@@ -86,9 +86,10 @@ class CreateOrderFromCart
 
     private function ensureProductsAreAvailable(Cart $cart): void
     {
-        $cart->lineItems()->each(function (LineItem $lineItem) {
+        $cart->lineItems()->each(function (LineItem $lineItem) use ($cart) {
             throw_if(
-                $lineItem->product()?->status() !== 'published',
+                $lineItem->product()?->status() !== 'published'
+                || $lineItem->product()->locale() !== $cart->site()->handle(),
                 new PreventCheckout(__('cargo::validation.products_no_longer_available'))
             );
 

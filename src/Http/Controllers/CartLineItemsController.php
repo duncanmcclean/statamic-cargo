@@ -4,7 +4,6 @@ namespace DuncanMcClean\Cargo\Http\Controllers;
 
 use DuncanMcClean\Cargo\Cart\Actions\AddToCart;
 use DuncanMcClean\Cargo\Facades\Cart;
-use DuncanMcClean\Cargo\Facades\Product;
 use DuncanMcClean\Cargo\Http\Requests\Cart\AddLineItemRequest;
 use DuncanMcClean\Cargo\Http\Requests\Cart\UpdateLineItemRequest;
 use DuncanMcClean\Cargo\Http\Resources\API\CartResource;
@@ -22,7 +21,7 @@ class CartLineItemsController
     public function store(AddLineItemRequest $request)
     {
         $cart = Cart::current();
-        $product = Product::find($request->product);
+        $product = $request->product();
         $variant = $request->variant ? $product->variant($request->variant) : null;
 
         $data = $this->lineItemData($request);
