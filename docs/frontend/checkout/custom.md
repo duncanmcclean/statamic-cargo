@@ -520,6 +520,8 @@ The `onchange` attribute is commented out in the above example, as it causes an 
 
 After the form has been submitted, the cart's shipping costs will be calculated.
 
+When the cart contains physical products, customers must select a shipping option before they can check out.
+
 ## Payment
 It's finally time for the step I know you've been waiting for.... **payments!** 🎉
 

@@ -192,6 +192,34 @@ class CheckoutTest extends TestCase
     }
 
     #[Test]
+    public function cant_checkout_physical_products_without_shipping_option()
+    {
+        $cart = $this->makeCart();
+        $cart->remove('shipping_method')->remove('shipping_option')->save();
+
+        $this
+            ->get('/!/cargo/payments/fake/checkout')
+            ->assertSessionHasErrors(['checkout' => 'Please select a shipping option before checking out.']);
+
+        $this->assertNull(Facades\Order::query()->where('cart', $cart->id())->first());
+    }
+
+    #[Test]
+    public function can_checkout_digital_products_without_shipping_option()
+    {
+        $cart = $this->makeCart();
+        $cart->remove('shipping_method')->remove('shipping_option')->save();
+
+        Entry::find('product-1')->set('type', 'digital')->save();
+
+        $this
+            ->get('/!/cargo/payments/fake/checkout')
+            ->assertRedirect();
+
+        $this->assertNotNull(Facades\Order::query()->where('cart', $cart->id())->first());
+    }
+
+    #[Test]
     public function cant_checkout_when_stock_is_unavilable()
     {
         $cart = $this->makeCart();
@@ -687,6 +715,8 @@ class CheckoutTest extends TestCase
                     'country' => 'GBR',
                     'state' => 'GLG',
                 ],
+                'shipping_method' => 'free_shipping',
+                'shipping_option' => 'free_shipping',
                 ...$data,
             ]);
 

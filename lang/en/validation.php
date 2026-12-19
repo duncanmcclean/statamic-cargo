@@ -15,6 +15,7 @@ return [
     'refund_greater_than_remaining' => 'You cannot refund more than the remaining amount.',
     'refund_greater_than_zero' => 'You must enter an amount greater than 0.',
     'shipping_address_missing' => 'Shipping address is missing from the cart.',
+    'shipping_option_missing' => 'Please select a shipping option before checking out.',
     'tax_class_invalid' => 'The selected tax class is invalid.',
     'unique_discount_value' => 'This value has already been taken.',
     'unique_tax_zone' => [

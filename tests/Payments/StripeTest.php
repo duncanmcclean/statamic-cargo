@@ -686,6 +686,8 @@ class StripeTest extends TestCase
                 'postcode' => 'FA 1234',
                 'country' => 'GBR',
             ],
+            'shipping_method' => 'free_shipping',
+            'shipping_option' => 'free_shipping',
         ])->save();
         $cart->set('stripe_payment_intent', $stripePaymentIntent->id)->save();
 
@@ -767,6 +769,8 @@ class StripeTest extends TestCase
                 'postcode' => 'FA 1234',
                 'country' => 'GBR',
             ],
+            'shipping_method' => 'free_shipping',
+            'shipping_option' => 'free_shipping',
         ])->save();
         $cart->lineItems()->update($cart->lineItems()->first()->id(), ['quantity' => 91]);
         $cart->set('stripe_payment_intent', $stripePaymentIntent->id)->save();

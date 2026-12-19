@@ -13,6 +13,7 @@ return [
     'refund_greater_than_remaining' => 'Vous ne pouvez pas rembourser plus que le montant restant.',
     'refund_greater_than_zero' => 'Vous devez saisir un montant supérieur à 0.',
     'shipping_address_missing' => 'L’adresse de livraison est manquante dans le panier.',
+    'shipping_option_missing' => 'Veuillez sélectionner une option de livraison avant de valider votre commande.',
     'tax_class_invalid' => 'La catégorie de taxes sélectionnée est invalide.',
     'unique_discount_value' => 'Cette valeur est déjà utilisée.',
     'unique_tax_zone' => [

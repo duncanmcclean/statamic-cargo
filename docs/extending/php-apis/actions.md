@@ -104,6 +104,7 @@ The action will throw the `PreventCheckout` exception when:
 - The cart's total has changed since it was last calculated (eg. a product's price changed or a discount expired)
 - The cart is missing a taxable address
 - The cart is missing customer information
+- The cart contains physical products, but no shipping option has been selected
 
 Before throwing the exception, the action cancels the payment and deletes the order, if one was created.
 
