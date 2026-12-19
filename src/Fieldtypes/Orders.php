@@ -2,11 +2,13 @@
 
 namespace DuncanMcClean\Cargo\Fieldtypes;
 
+use DuncanMcClean\Cargo\Contracts\Orders\Order as OrderContract;
 use DuncanMcClean\Cargo\Facades\Order;
 use DuncanMcClean\Cargo\Http\Controllers\CP\Orders\QueriesOrderSearch;
 use DuncanMcClean\Cargo\Http\Resources\CP\Orders\Order as OrderResource;
 use Statamic\CP\Column;
 use Statamic\CP\Columns;
+use Statamic\Facades\User;
 use Statamic\Fieldtypes\Relationship;
 use Statamic\Query\Scopes\Filters\Concerns\QueriesFilters;
 use Statamic\Statamic;
@@ -49,8 +51,17 @@ class Orders extends Relationship
         return (new OrderResource($order))->resolve()['data'];
     }
 
+    protected function authorizeItemData($id): bool
+    {
+        return $this->authorizeViewable(Order::find($id));
+    }
+
     public function getIndexItems($request)
     {
+        if (! User::current()->can('index', OrderContract::class)) {
+            return collect();
+        }
+
         $query = $this->getIndexQuery($request);
 
         $filters = $request->filters;
