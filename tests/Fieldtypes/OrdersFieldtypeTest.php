@@ -4,6 +4,7 @@ namespace Tests\Fieldtypes;
 
 use DuncanMcClean\Cargo\Facades\Order;
 use PHPUnit\Framework\Attributes\Test;
+use Statamic\Facades\Role;
 use Statamic\Facades\User;
 use Statamic\Testing\Concerns\PreventsSavingStacheItemsToDisk;
 use Tests\TestCase;
@@ -95,6 +96,59 @@ class OrdersFieldtypeTest extends TestCase
             ->getOrders(['sort' => 'order_number', 'order' => 'desc'])
             ->assertOk()
             ->assertJsonPath('data.*.order_number', [1003, 1002, 1001]);
+    }
+
+    #[Test]
+    public function doesnt_list_orders_without_permission()
+    {
+        $this->makeOrders();
+
+        Role::make('editor')->addPermission('access cp')->save();
+
+        $this
+            ->actingAs(User::make()->assignRole('editor')->save())
+            ->getJson(cp_route('relationship.index', [
+                'config' => base64_encode(json_encode(['type' => 'orders'])),
+            ]))
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+    }
+
+    #[Test]
+    public function returns_order_data()
+    {
+        $this->makeOrders();
+
+        $order = Order::query()->where('order_number', 1002)->first();
+
+        $this
+            ->actingAs(User::make()->makeSuper()->save())
+            ->postJson(cp_route('relationship.data'), [
+                'config' => base64_encode(json_encode(['type' => 'orders'])),
+                'selections' => [$order->id()],
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.0.order_number', 1002);
+    }
+
+    #[Test]
+    public function doesnt_return_order_data_without_permission()
+    {
+        $this->makeOrders();
+
+        Role::make('editor')->addPermission('access cp')->save();
+
+        $order = Order::query()->where('order_number', 1002)->first();
+
+        $this
+            ->actingAs(User::make()->assignRole('editor')->save())
+            ->postJson(cp_route('relationship.data'), [
+                'config' => base64_encode(json_encode(['type' => 'orders'])),
+                'selections' => [$order->id()],
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.0.invalid', true)
+            ->assertJsonMissingPath('data.0.order_number');
     }
 
     private function getOrders(array $parameters = [])
