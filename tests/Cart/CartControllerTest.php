@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Event;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Events\UserBlueprintFound;
+use Statamic\Facades\Asset;
+use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
@@ -26,6 +28,13 @@ class CartControllerTest extends TestCase
         parent::setUp();
 
         Cart::forgetCurrentCart();
+    }
+
+    protected function tearDown(): void
+    {
+        Collection::find('products')?->entryBlueprint()?->delete();
+
+        parent::tearDown();
     }
 
     #[Test]
@@ -51,6 +60,72 @@ class CartControllerTest extends TestCase
                 ],
             ])
             ->assertJsonPath('data.id', $cart->id());
+    }
+
+    #[Test]
+    public function it_doesnt_return_product_downloads()
+    {
+        AssetContainer::make()->handle('assets')->disk('local')->save();
+        Asset::make()->container('assets')->path('ebook.pdf')->save();
+
+        $collection = tap(Collection::make('products'))->save();
+        $collection->entryBlueprint()->ensureField('downloads', ['type' => 'assets', 'container' => 'assets'])->save();
+
+        Entry::make()->collection('products')->id('ebook')->data([
+            'title' => 'Ebook',
+            'price' => 1000,
+            'type' => 'digital',
+            'downloads' => ['ebook.pdf'],
+        ])->save();
+
+        $cart = Cart::make()->lineItems([['product' => 'ebook', 'quantity' => 1]]);
+        $cart->save();
+
+        Cart::setCurrent($cart);
+
+        $this
+            ->get('/!/cargo/cart')
+            ->assertOk()
+            ->assertJsonPath('data.line_items.0.product.id', 'ebook')
+            ->assertJsonPath('data.line_items.0.has_downloads', true)
+            ->assertJsonMissingPath('data.line_items.0.product.downloads');
+    }
+
+    #[Test]
+    public function it_doesnt_return_variant_downloads()
+    {
+        AssetContainer::make()->handle('assets')->disk('local')->save();
+        Asset::make()->container('assets')->path('ebook.pdf')->save();
+
+        $collection = tap(Collection::make('products'))->save();
+        $collection->entryBlueprint()->ensureField('product_variants', [
+            'type' => 'product_variants',
+            'option_fields' => [
+                ['handle' => 'downloads', 'field' => ['type' => 'assets', 'container' => 'assets']],
+            ],
+        ])->save();
+
+        Entry::make()->collection('products')->id('ebook')->data([
+            'title' => 'Ebook',
+            'type' => 'digital',
+            'product_variants' => [
+                'variants' => [['name' => 'Format', 'values' => ['PDF']]],
+                'options' => [['key' => 'PDF', 'variant' => 'PDF', 'price' => 1000, 'downloads' => ['ebook.pdf']]],
+            ],
+        ])->save();
+
+        $cart = Cart::make()->lineItems([['product' => 'ebook', 'variant' => 'PDF', 'quantity' => 1]]);
+        $cart->save();
+
+        Cart::setCurrent($cart);
+
+        $response = $this
+            ->get('/!/cargo/cart')
+            ->assertOk()
+            ->assertJsonPath('data.line_items.0.variant.key', 'PDF')
+            ->assertJsonMissingPath('data.line_items.0.variant.downloads');
+
+        $this->assertStringNotContainsString('ebook.pdf', $response->getContent());
     }
 
     #[Test]
