@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'cart_total_changed' => 'Le total de votre panier a changé. Veuillez vérifier votre commande avant de la valider.',
     'discounts_no_longer_available' => 'Une ou plusieurs remises de votre panier ne sont plus disponibles.',
     'invalid_discount_code' => 'Le code de réduction est invalide.',
     'no_physical_products' => 'Ce panier ne contient aucun produit physique.',

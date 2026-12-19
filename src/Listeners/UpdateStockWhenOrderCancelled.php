@@ -16,7 +16,7 @@ class UpdateStockWhenOrderCancelled
         }
 
         if ($event->originalStatus === OrderStatus::Cancelled) {
-            app(UpdateStock::class)->handle($event->order);
+            app(UpdateStock::class)->handle($event->order, allowNegativeStock: true);
         }
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'cart_total_changed' => 'Der Gesamtbetrag Ihres Warenkorbs hat sich geändert. Bitte überprüfen Sie Ihre Bestellung, bevor Sie zur Kasse gehen.',
     'discounts_no_longer_available' => 'Ein oder mehrere Rabatte in Ihrem Warenkorb sind nicht mehr verfügbar.',
     'invalid_discount_code' => 'Ungültiger Rabattcode.',
     'no_physical_products' => 'Dieser Warenkorb enthält keine physischen Produkte.',

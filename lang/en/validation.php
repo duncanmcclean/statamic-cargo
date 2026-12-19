@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'cart_total_changed' => 'The total of your cart has changed. Please review your order before checking out.',
     'discounts_no_longer_available' => 'One or more discounts in your cart are no longer available.',
     'invalid_discount_code' => 'Invalid discount code.',
     'line_item_total_too_large' => 'The total for this product is too large to be calculated.',

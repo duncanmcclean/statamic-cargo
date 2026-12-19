@@ -147,6 +147,38 @@ class CheckoutTest extends TestCase
     }
 
     #[Test]
+    public function cant_checkout_when_product_price_has_changed()
+    {
+        $cart = $this->makeCart();
+
+        Entry::find('product-1')->set('price', 9000)->save();
+
+        $this
+            ->get('/!/cargo/payments/fake/checkout')
+            ->assertSessionHasErrors(['checkout' => 'The total of your cart has changed. Please review your order before checking out.']);
+
+        $this->assertNull(Facades\Order::query()->where('cart', $cart->id())->first());
+        $this->assertEquals(9000, $cart->fresh()->grandTotal());
+    }
+
+    #[Test]
+    public function cant_checkout_when_discount_has_expired()
+    {
+        $discount = tap(Discount::make()->handle('a')->set('discount_code', 'A')->type('percentage_off')->set('percentage_off', 50))->save();
+
+        $cart = $this->makeCart(['discount_code' => 'A']);
+
+        $discount->set('end_date', now()->subDay()->format('Y-m-d'))->save();
+
+        $this
+            ->get('/!/cargo/payments/fake/checkout')
+            ->assertSessionHasErrors(['checkout' => 'The total of your cart has changed. Please review your order before checking out.']);
+
+        $this->assertNull(Facades\Order::query()->where('cart', $cart->id())->first());
+        $this->assertEquals(5000, $cart->fresh()->grandTotal());
+    }
+
+    #[Test]
     public function cant_checkout_without_taxable_address()
     {
         $cart = $this->makeCart();
@@ -204,10 +236,56 @@ class CheckoutTest extends TestCase
      * @see https://github.com/duncanmcclean/statamic-cargo/issues/357
      */
     #[Test]
+    public function cant_checkout_when_stock_runs_out_during_checkout()
+    {
+        $cart = $this->makeCart();
+
+        $product = Entry::find('product-1');
+        $product->set('stock', 1)->save();
+
+        try {
+            app(CreateOrderFromCart::class)->handle($cart, new class extends FakePaymentGateway
+            {
+                public function process(Order $order): void
+                {
+                    Entry::find('product-1')->set('stock', 0)->save();
+
+                    parent::process($order);
+                }
+            });
+
+            $this->fail('Expected a PreventCheckout exception.');
+        } catch (PreventCheckout $e) {
+            $this->assertEquals('One or more items in your cart are no longer available.', $e->getMessage());
+        }
+
+        $this->assertNull(Facades\Order::query()->where('cart', $cart->id())->first());
+        $this->assertEquals(0, $product->fresh()->get('stock'));
+    }
+
+    #[Test]
     public function cant_checkout_when_product_is_unpublished()
     {
         $cart = $this->makeCart();
         $cart->lineItems()->first()->product()->published(false)->save();
+
+        $this
+            ->get('/!/cargo/payments/fake/checkout')
+            ->assertSessionHasErrors(['checkout' => 'One or more items in your cart are no longer available.']);
+
+        $this->assertNull(Facades\Order::query()->where('cart', $cart->id())->first());
+    }
+
+    #[Test]
+    public function cant_checkout_when_product_belongs_to_another_site()
+    {
+        $this->setSites([
+            'en' => ['name' => 'English', 'locale' => 'en_GB', 'url' => 'http://localhost/', 'attributes' => ['currency' => 'GBP']],
+            'jp' => ['name' => 'Japanese', 'locale' => 'ja_JP', 'url' => 'http://localhost/jp/', 'attributes' => ['currency' => 'JPY']],
+        ]);
+
+        $cart = $this->makeCart();
+        $cart->site('jp')->save();
 
         $this
             ->get('/!/cargo/payments/fake/checkout')
@@ -366,26 +444,7 @@ class CheckoutTest extends TestCase
     #[Test]
     public function product_variant_stock_is_restored_when_order_is_cancelled()
     {
-        $cart = $this->makeCart();
-        $cart->lineItems()->update(123, ['quantity' => 2, 'variant' => 'Red']);
-        $cart->save();
-
-        $product = Entry::find('product-1');
-        $product->set('product_variants', [
-            'variants' => [['name' => 'Colour', 'values' => ['Red']]],
-            'options' => [['key' => 'Red', 'variant' => 'Red', 'price' => 2550, 'stock' => 10]],
-        ]);
-        $product->save();
-
-        $product->blueprint()->ensureField('product_variants', [
-            'type' => 'product_variants',
-            'option_fields' => [
-                [
-                    'handle' => 'stock',
-                    'field' => ['type' => 'integer'],
-                ],
-            ],
-        ])->save();
+        $product = $this->makeVariantProductWithStock(stock: 10);
 
         $this
             ->get('/!/cargo/payments/fake/checkout')
@@ -393,7 +452,7 @@ class CheckoutTest extends TestCase
 
         $this->assertEquals(8, Arr::get($product->fresh()->get('product_variants'), 'options.0.stock'));
 
-        Facades\Order::query()->where('cart', $cart->id())->first()->status(OrderStatus::Cancelled)->save();
+        Facades\Order::query()->first()->status(OrderStatus::Cancelled)->save();
 
         $this->assertEquals(10, Arr::get($product->fresh()->get('product_variants'), 'options.0.stock'));
     }
@@ -476,14 +535,20 @@ class CheckoutTest extends TestCase
     {
         Event::fake(DiscountRedeemed::class);
 
-        $discount = tap(Discount::make()->handle('a')->set('discount_code', 'A')->type('amount_off')->set('amount_off', 100)->set('maximum_uses', 1))->save();
+        Discount::make()->handle('a')->set('discount_code', 'A')->type('amount_off')->set('amount_off', 100)->set('maximum_uses', 1)->save();
 
         $cart = $this->makeCart(['discount_code' => 'A']);
 
-        $discount->set('redemptions_count', 1)->save();
-
         try {
-            app(CreateOrderFromCart::class)->handle($cart, new FakePaymentGateway);
+            app(CreateOrderFromCart::class)->handle($cart, new class extends FakePaymentGateway
+            {
+                public function process(Order $order): void
+                {
+                    Discount::find('a')->set('redemptions_count', 1)->save();
+
+                    parent::process($order);
+                }
+            });
 
             $this->fail('Expected a PreventCheckout exception.');
         } catch (PreventCheckout $e) {
@@ -665,8 +730,6 @@ class CheckoutTest extends TestCase
     private function makeVariantProductWithStock(int $stock)
     {
         $cart = $this->makeCart();
-        $cart->lineItems()->update(123, ['quantity' => 2, 'variant' => 'Red']);
-        $cart->save();
 
         $product = Entry::find('product-1');
         $product->set('product_variants', [
@@ -684,6 +747,8 @@ class CheckoutTest extends TestCase
                 ],
             ],
         ])->save();
+
+        $cart->lineItems([['id' => '123', 'product' => 'product-1', 'variant' => 'Red', 'quantity' => 2]])->save();
 
         return $product;
     }

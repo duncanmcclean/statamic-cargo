@@ -77,7 +77,7 @@ app(UpdateDiscounts::class)->handle($order);
 
 ## CreateOrderFromCart
 
-The `CreateOrderFromCart` action handles creating orders from carts. It validates stock, creates the order, processes the payment, updates the stock counter and updates discount redemption counts.
+The `CreateOrderFromCart` action handles creating orders from carts. It validates stock, recalculates the cart, creates the order, processes the payment, updates the stock counter and updates discount redemption counts.
 
 The action uses a cache lock to prevent race conditions when the same cart is being processed concurrently (eg. when a webhook and a redirect callback happen at the same time).
 
@@ -101,6 +101,7 @@ If an order already exists for the given cart, the action will return the existi
 
 The action will throw the `PreventCheckout` exception when:
 - Stock is unavailable for one or more products
+- The cart's total has changed since it was last calculated (eg. a product's price changed or a discount expired)
 - The cart is missing a taxable address
 - The cart is missing customer information
 - The cart contains physical products, but no shipping option has been selected
@@ -117,9 +118,10 @@ use DuncanMcClean\Cargo\Products\Actions\UpdateStock;
 app(UpdateStock::class)->handle($order);
 ```
 
-| Parameter | Description                                       |
-|-----------|---------------------------------------------------|
-| `order`   | Instance of [`Order`](/extending/php-apis/orders) |
+| Parameter            | Description                                                                 |
+|----------------------|-----------------------------------------------------------------------------|
+| `order`              | Instance of [`Order`](/extending/php-apis/orders)                           |
+| `allowNegativeStock` | Optional. When `true`, stock is updated even when it would drop below zero. |
 
 ## ValidateStock
 

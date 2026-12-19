@@ -52,6 +52,7 @@ class CreateOrderFromCart
     private function createOrder(Cart $cart, ?PaymentGateway $paymentGateway): Order
     {
         $this->ensureProductsAreAvailable($cart);
+        $this->ensureTotalsAreCurrent($cart);
 
         throw_if(
             ! $cart->taxableAddress(),
@@ -84,16 +85,21 @@ class CreateOrderFromCart
             throw new PreventCheckout(__('cargo::validation.discounts_no_longer_available'));
         }
 
-        app(UpdateStock::class)->handle($order);
+        try {
+            app(UpdateStock::class)->handle($order);
+        } catch (ValidationException) {
+            throw new PreventCheckout(__('cargo::validation.products_no_longer_available'));
+        }
 
         return $order;
     }
 
     private function ensureProductsAreAvailable(Cart $cart): void
     {
-        $cart->lineItems()->each(function (LineItem $lineItem) {
+        $cart->lineItems()->each(function (LineItem $lineItem) use ($cart) {
             throw_if(
-                $lineItem->product()?->status() !== 'published',
+                $lineItem->product()?->status() !== 'published'
+                || $lineItem->product()->locale() !== $cart->site()->handle(),
                 new PreventCheckout(__('cargo::validation.products_no_longer_available'))
             );
 
@@ -103,6 +109,19 @@ class CreateOrderFromCart
                 throw new PreventCheckout(__('cargo::validation.products_no_longer_available'));
             }
         });
+    }
+
+    private function ensureTotalsAreCurrent(Cart $cart): void
+    {
+        $grandTotal = $cart->grandTotal();
+
+        $cart->recalculate();
+        $cart->saveQuietly();
+
+        throw_unless(
+            $cart->grandTotal() === $grandTotal,
+            new PreventCheckout(__('cargo::validation.cart_total_changed'))
+        );
     }
 
     private function cartContainsPhysicalProducts(Cart $cart): bool
