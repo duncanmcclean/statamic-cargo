@@ -52,6 +52,7 @@ class CreateOrderFromCart
     private function createOrder(Cart $cart, ?PaymentGateway $paymentGateway): Order
     {
         $this->ensureProductsAreAvailable($cart);
+        $this->ensureTotalsAreCurrent($cart);
 
         throw_if(
             ! $cart->taxableAddress(),
@@ -99,5 +100,18 @@ class CreateOrderFromCart
                 throw new PreventCheckout(__('cargo::validation.products_no_longer_available'));
             }
         });
+    }
+
+    private function ensureTotalsAreCurrent(Cart $cart): void
+    {
+        $grandTotal = $cart->grandTotal();
+
+        $cart->recalculate();
+        $cart->saveQuietly();
+
+        throw_unless(
+            $cart->grandTotal() === $grandTotal,
+            new PreventCheckout(__('cargo::validation.cart_total_changed'))
+        );
     }
 }
