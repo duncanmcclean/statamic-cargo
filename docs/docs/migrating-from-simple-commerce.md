@@ -23,9 +23,9 @@ Before deploying Cargo to production, you will need to obtain a new licence via 
 
 Cargo now costs $199 for new licences, then $85 per year thereafter for support & updates, similar to Statamic Pro.
 
-If you've purchased Simple Commerce **within the last 12 months**, you can migrate for free.
+If you purchased Simple Commerce **in the 12 months before Cargo launched** (29th January 2026), you can migrate for free.
 
-Otherwise, if you purchased Simple Commerce **more than a year ago**, you can migrate to Cargo for $85.
+Otherwise, you can migrate to Cargo for $85.
 
 Either way, just email [support@builtwithcargo.dev](support@builtwithcargo.dev) with your order number, and I'll send you a coupon code to use at checkout.
 

@@ -13,8 +13,8 @@ You can use Cargo for free while in development. You only need to purchase a lic
 Licences can be purchased from the [Statamic Marketplace](https://statamic.com/addons/duncanmcclean/cargo).
 
 ## Simple Commerce customers
-If you've purchased Simple Commerce **within the last 12 months**, you can migrate to Cargo for free.
+If you purchased Simple Commerce **in the 12 months before Cargo launched** (29th January 2026), you can migrate to Cargo for free.
 
-Otherwise, if you purchased Simple Commerce **more than a year ago**, you can migrate to Cargo for $85 (the annual update fee).
+Otherwise, you can migrate to Cargo for $85 (the annual update fee).
 
 Either way, just email [support@builtwithcargo.dev](support@builtwithcargo.dev) with your order number, and I'll send you a coupon code to use at checkout.
