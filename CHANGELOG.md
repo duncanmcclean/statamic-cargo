@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.20.6 (2026-12-30)
+
+### What's fixed
+- Clarify free migration eligibility for Simple Commerce customers [#410](https://github.com/duncanmcclean/statamic-cargo/pull/410) by @duncanmcclean
+- Return a validation error when the discount code is an array [#413](https://github.com/duncanmcclean/statamic-cargo/pull/413) by @v-Woody
+- Bump shivammathur/setup-php from 2.40.0 to 2.41.0 in the github-actions group [#411](https://github.com/duncanmcclean/statamic-cargo/pull/411) by @dependabot
+
+
+
 ## v1.20.5 (2026-12-19)
 
 ### What's fixed
