@@ -84,7 +84,7 @@ class UpdateCartRequest extends CustomizableFormRequest
             'first_name' => ['nullable', 'string'],
             'last_name' => ['nullable', 'string'],
             'email' => ['nullable', 'email:filter', new EmailWithoutPathCharacters, new UniqueCustomerEmail],
-            'discount_code' => ['nullable', 'string', new ValidDiscountCode],
+            'discount_code' => ['bail', 'nullable', 'string', new ValidDiscountCode],
             'shipping_method' => ['nullable', 'string'],
             'shipping_option' => ['nullable', 'string'],
         ];
