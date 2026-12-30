@@ -344,6 +344,18 @@ class CartControllerTest extends TestCase
     }
 
     #[Test]
+    public function it_cant_add_discount_code_when_it_is_an_array()
+    {
+        $cart = tap($this->makeCart())->save();
+
+        $this
+            ->patchJson('/!/cargo/cart', ['discount_code' => ['FOOBAR']])
+            ->assertJsonValidationErrors('discount_code');
+
+        $this->assertNull($cart->fresh()->get('discount_code'));
+    }
+
+    #[Test]
     public function it_rate_limits_cart_updates()
     {
         $this->makeCart();
